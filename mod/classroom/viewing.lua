@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Eric Brown
+
 -- Viewing: ways to look at other students' plots.
 --
 --   /visit NAME        anyone: go and look at a classmate's plot

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Eric Brown
+
 -- Mob control for a full class.
 --   /mobs                 status: spawning on or off, mobs by kind, lag
 --   /mobs off | on        turn natural mob spawning off or on (takes effect at once)

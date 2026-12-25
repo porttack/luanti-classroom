@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Eric Brown
+
 -- Spots: /spot sends a student to their own plot, so they do not have to type
 -- coordinates or have the teleport privilege. The coordinates come from the roster
 -- and the plot settings (see plots.lua). Students land at height 150 and fall to

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Eric Brown
+
 -- classroom: teacher tools for a classroom Luanti server.
 --
 --   /freeze  /unfreeze   hold every student in place (they can still look around)

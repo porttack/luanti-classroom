@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Eric Brown
+
 -- Ocean: the floor, the water and the life of the ocean area (see areas.lua and
 -- portals.lua). Only used in a hub world.
 --

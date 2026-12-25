@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Eric Brown
+
 -- Portals: the hub platform, four portals, the museum, and the walking-through
 -- logic. Only used in a hub world (classroom_hub = true, see areas.lua).
 --

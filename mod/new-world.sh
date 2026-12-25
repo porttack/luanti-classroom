@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Eric Brown
 # new-world.sh: create a fresh Build Lab world, or wipe one and start over.
 #
 #   cd ~/luanti

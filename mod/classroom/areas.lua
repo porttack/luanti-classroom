@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Eric Brown
+
 -- Areas: a hub world. Students start on neutral ground (the hub) and walk through
 -- portals into different areas of the same world, each with its own rules.
 --

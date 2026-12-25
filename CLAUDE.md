@@ -32,8 +32,7 @@ Open: the standards widget was removed from the plan page and needs a decision.
 
 Planned, not done: a browser option (a proxy so students need no client), possibly a
 Luanti client fork, a submarine and ROV world. Each fork or proxy gets its own repo
-beside this one. Not checked: whether MIT on `mod/` is compatible with VoxeLibre's
-licence when they run together.
+beside this one.
 
 ## The live server (read before touching it)
 
@@ -50,7 +49,7 @@ The hub runs on the author's Mac from `~/luanti-hub`, as a launchd agent
 
 ## Licensing
 
-- Code (`mod/`) is MIT. Original pages are CC BY-NC-SA 4.0. Pages adapted from other
+- Code (`mod/`) is GPL 3 or later (changed from MIT on 2026-12-25, the day the repo went public: the mod calls VoxeLibre's GPL code at runtime, and GPL removes the derivative-work question). Every file in `mod/` carries an SPDX header. Original pages are CC BY-NC-SA 4.0. Pages adapted from other
   sources keep that source's licence. Each page declares `source:` if it is adapted.
 - Competition manuals (MATE) are CC BY-NC-ND: never published here, only paraphrased
   with citations. Source documents live in a gitignored `attic/`.

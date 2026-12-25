@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Eric Brown
+
 -- Limits: what students are allowed to place and use. Staff are never limited.
 --
 -- The default is an ALLOWLIST: a student can place and use only items on the allowed

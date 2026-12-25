@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Eric Brown
+
 -- Roster: only names on the class list can join, so students cannot create
 -- accounts of their own. The list lives in <world>/roster.txt, one student per
 -- line:  Name computer [z]

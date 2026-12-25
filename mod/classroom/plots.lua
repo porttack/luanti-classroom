@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Eric Brown
+
 -- Plots: each student can place and dig only inside their own plot. A plot comes
 -- from the roster entry (computer number, and the class row z): it is 20 blocks wide
 -- around x = computer * 20, and 100 blocks long around z. With the default row

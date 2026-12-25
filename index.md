@@ -7,7 +7,7 @@ permalink: /
 <!-- DRAFT NOTES (delete before publishing)
 Home page text is Claude's. Every claim comes from the pages it links to (hub-world, classroom-mod, server-setup), written and tested on Eric's own Mac with his own classes.
 NOT checked: that anyone but Eric has run this; what a district IT department needs to approve it; privacy or student-data policy questions (the page says nothing about them on purpose);
-whether the MIT licence on mod/ is compatible with VoxeLibre's licence when the two run together; the Luanti and VoxeLibre names and logos (no logo is used here).
+whether a lawyer agrees that GPL 3 or later is right for mod/ (it was chosen so the mod can run with VoxeLibre, which is GPL, without the derivative-work question); the Luanti and VoxeLibre names and logos (no logo is used here).
 Eric decides: the wording of "Who this is for," whether to name Build Lab here, and whether to add a browser-play section once that is looked into. -->
 
 # Luanti Classroom
@@ -46,4 +46,4 @@ It runs my classes today. It has been tested with real Luanti clients on macOS, 
 
 ## Source and licence
 
-The mod and scripts are in the [mod folder on GitHub](https://github.com/porttack/luanti-classroom/tree/main/mod). Code is MIT. Original pages are CC BY-NC-SA 4.0. See the [licence file](https://github.com/porttack/luanti-classroom/blob/main/LICENSE).
+The mod and scripts are in the [mod folder on GitHub](https://github.com/porttack/luanti-classroom/tree/main/mod). The code is GPL 3 or later. Original pages are CC BY-NC-SA 4.0. See the [licence file](https://github.com/porttack/luanti-classroom/blob/main/LICENSE).

@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Eric Brown
+
 -- Activity: a plain log of who joined, left or was refused, with the network
 -- address each came from, plus an alert to staff when a student's name turns up
 -- from an address it hasn't used before.

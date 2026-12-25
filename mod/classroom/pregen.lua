@@ -1,3 +1,6 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Eric Brown
+
 -- /pregen: make the map in survival and pvp ahead of time, so students never wait on the
 -- server to build ground as they walk.
 --   /pregen survival [class]    one class's survival world

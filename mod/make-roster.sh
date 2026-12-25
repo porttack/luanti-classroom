@@ -1,4 +1,6 @@
 #!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Eric Brown
 # make-roster.sh: build a world's roster.txt from a class list.
 #
 #   cd ~/luanti
