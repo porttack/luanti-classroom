@@ -47,6 +47,24 @@ The hub runs on the author's Mac from `~/luanti-hub`, as a launchd agent
 - The roster (`~/luanti-hub/world/roster.txt`) holds student names. It is not in this repo.
   Keep real names out of examples and commits.
 
+## notes/
+
+Eric keeps background here: handoff documents and context exported from other Claude
+sessions (earlier chats, other accounts, other tools), and similar working material.
+It is for Claude to read when a task needs the history behind a decision, such as why
+something was built a certain way, what happened in class, or what he decided and why.
+
+- It is background, not documentation and not a source of truth. A note is a snapshot
+  from the day it was written, and its own "(verify)" marks are real. Check a claim
+  against the code and the live pages before relying on it, and say so when a note and
+  the code disagree.
+- Do not edit these files, and do not copy their text into the site. If a note holds
+  something worth publishing, write it fresh, in his voice, as a page.
+- The folder is excluded from the Jekyll build (`exclude:` in `_config.yml`), so it is
+  not served on the site. It is still in a public GitHub repo. Keep credentials and
+  student information out of it, and check a new file before committing it.
+- Files are named by topic and date. Read the newest relevant one first.
+
 ## Licensing
 
 - Code (`mod/`) is GPL 3 or later (changed from MIT on 2026-12-25, the day the repo went public: the mod calls VoxeLibre's GPL code at runtime, and GPL removes the derivative-work question). Every file in `mod/` carries an SPDX header. Original pages are CC BY-NC-SA 4.0. Pages adapted from other
