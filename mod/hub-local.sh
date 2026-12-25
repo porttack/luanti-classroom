@@ -21,14 +21,14 @@
 #
 # What the hub world is: students start on neutral ground in the sky and walk through
 # a portal into one of three areas: creative (your own 100 x 100 plot), survival, or
-# survival with PvP. See https://porttack.com/build-lab/hub-world/
+# survival with PvP. See https://luanti-classroom.porttack.com/hub-world/
 
 set -e
 action="${1:-run}"
 dir="${HUB_DIR:-$HOME/luanti-hub}"
 port="${PORT:-30000}"
 class="${CLASS:-class.txt}"
-base="${BASE_URL:-https://porttack.com/build-lab/mod}"
+base="${BASE_URL:-https://luanti-classroom.porttack.com/mod}"
 world="$dir/world"
 udata="$dir/home/Library/Application Support/minetest"
 game_url="https://cdn.content.luanti.org/uploads/3e11bd7181.zip"

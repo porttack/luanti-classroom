@@ -19,7 +19,7 @@ set -e
 svc="$1"
 class="${2:-class.txt}"
 dir="${LUANTI_DIR:-$HOME/luanti}"
-base="${BASE_URL:-https://porttack.com/build-lab/mod}"
+base="${BASE_URL:-https://luanti-classroom.porttack.com/mod}"
 
 case "$svc" in
   luanti)  data=data;  port=30000 ;;

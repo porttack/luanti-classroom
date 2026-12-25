@@ -39,7 +39,7 @@ On the Mac that will run the server, in Terminal:
 
 ```
 mkdir -p ~/luanti-hub && cd ~/luanti-hub
-curl -fsSL -o hub-local.sh https://porttack.com/build-lab/mod/hub-local.sh
+curl -fsSL -o hub-local.sh https://luanti-classroom.porttack.com/mod/hub-local.sh
 bash hub-local.sh
 ```
 

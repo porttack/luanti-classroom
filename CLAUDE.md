@@ -22,14 +22,13 @@ Link between sites by address, never by copying.
 
 ## Status and what is planned
 
-Moved from `porttack.com/build-lab/` on 2026-12-25 with its history. **Not yet
-published:** the domain is added in GitHub Pages only after DNS settles. Do not add a
-`CNAME` file before the author says so.
+Moved from `porttack.com/build-lab/` on 2026-12-25 with its history. Live at
+luanti-classroom.porttack.com (GitHub commits the `CNAME` file; do not edit it). The
+docs and `mod/*.sh` download the mod from that address. The old porttack.com/build-lab
+pages are redirect pages that point here. The mod files that used to be served from
+porttack.com/build-lab/mod no longer are.
 
-Still to do at cutover: change the hard-coded `https://porttack.com/build-lab/...`
-addresses in the docs and in `mod/hub-local.sh` and `mod/new-world.sh` (grep for
-`porttack.com/build-lab`); leave redirect pages at the old paths on porttack.com; the
-standards widget was removed from the plan page and needs a decision.
+Open: the standards widget was removed from the plan page and needs a decision.
 
 Planned, not done: a browser option (a proxy so students need no client), possibly a
 Luanti client fork, a submarine and ROV world. Each fork or proxy gets its own repo
@@ -62,11 +61,11 @@ The hub runs on the author's Mac from `~/luanti-hub`, as a launchd agent
 
 ```
 bundle exec jekyll build
-bundle exec jekyll serve --port 4020
+bundle exec jekyll serve
 ```
 
-Use port 4020 here (learn uses 4010, never 4000). Never `pkill` a blanket
-"jekyll serve".
+`_config.yml` sets `port: 4020`, so serve needs no `--port` (learn uses 4010, never
+4000). Never `pkill` a blanket "jekyll serve".
 
 ## Conventions
 

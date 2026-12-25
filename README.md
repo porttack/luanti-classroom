@@ -4,8 +4,7 @@ A classroom layer for [Luanti](https://www.luanti.org/) running VoxeLibre: a cla
 roster, a building plot for each student, places with their own rules (creative,
 ocean, survival, PvP, museum) reached from a hub, and staff tools. It runs on one
 Mac with no Docker. Published at
-[luanti-classroom.porttack.com](https://luanti-classroom.porttack.com) (not yet
-switched on).
+[luanti-classroom.porttack.com](https://luanti-classroom.porttack.com).
 
 | Folder | What it holds |
 |---|---|
@@ -15,10 +14,13 @@ switched on).
 
 Moved here from [porttack.com](https://porttack.com) on 2026-12-25, with its history.
 
-## Status
+## Run it locally
 
-New repo. Nothing is published until the `CNAME` file is added. Addresses in the
-docs and scripts still point at the old porttack.com paths until the cutover.
+```
+bundle exec jekyll serve
+```
+
+Then open http://localhost:4020 (the port is set in `_config.yml`).
 
 ## Licence
 

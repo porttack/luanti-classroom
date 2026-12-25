@@ -4,6 +4,9 @@ description: >-
   roster, building plots, places with their own rules, and staff tools. Runs on
   one Mac, with no Docker and no student installs beyond the game client.
 baseurl: ""
+
+# `bundle exec jekyll serve` uses this port, so no --port is needed. GitHub Pages ignores it.
+port: 4020
 url: "https://luanti-classroom.porttack.com"
 
 author:

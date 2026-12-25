@@ -10,7 +10,7 @@ world: about 70 checks pass (roster refuses unlisted names and wrong capitals, s
 lock beats plots, roster add and remove update roster.txt, refusals reach the activity log, address changes are noticed). NOT tested, because each needs a real connected player: freeze, the banner, /spot, /spotall, /visit, /gallery, /grade, /who, the activity log's JOIN and LEAVE lines, the staff alert for a new address, the "not your spot" message, the real right-click on a blocked item, whether VoxeLibre
 honours the protection for every kind of placing and digging, and whether students without the shout privilege can use /invite and /spot. Try them with one student account first. -->
 
-A server mod for classroom control. It runs on the server only, so the student Macs need nothing installed. The source is short and readable, in [build-lab/mod/classroom](/mod/classroom/init.lua).
+A server mod for classroom control. It runs on the server only, so the student Macs need nothing installed. The source is short and readable, in [mod/classroom](/mod/classroom/init.lua).
 
 ## What it does
 
@@ -93,7 +93,7 @@ AvaL 3 100
 To make the roster from a class list, put it in `~/luanti/class.txt`, one student per line: first name, last name or last initial, then the computer number. This replaces the whole roster file. Run it from `~/luanti`, and use `data` instead of `data2` for the world on 30000:
 
 ```
-curl -fsSL -o make-roster.sh https://porttack.com/build-lab/mod/make-roster.sh
+curl -fsSL -o make-roster.sh https://luanti-classroom.porttack.com/mod/make-roster.sh
 bash make-roster.sh class.txt data2
 ```
 
@@ -109,7 +109,7 @@ Run on the server Mac. This is for the world on port 30000. Use `data2` and `lua
 cd ~/luanti
 mkdir -p data/mods/classroom
 for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua limits.lua mod.conf; do
-  curl -L -o data/mods/classroom/$f https://porttack.com/build-lab/mod/classroom/$f
+  curl -L -o data/mods/classroom/$f https://luanti-classroom.porttack.com/mod/classroom/$f
 done
 grep -q "load_mod_classroom" data/worlds/world/world.mt || echo "load_mod_classroom = true" >> data/worlds/world/world.mt
 ```
@@ -128,7 +128,7 @@ For the second world:
 cd ~/luanti
 mkdir -p data2/mods/classroom
 for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua limits.lua mod.conf; do
-  curl -L -o data2/mods/classroom/$f https://porttack.com/build-lab/mod/classroom/$f
+  curl -L -o data2/mods/classroom/$f https://luanti-classroom.porttack.com/mod/classroom/$f
 done
 grep -q "load_mod_classroom" data2/worlds/world/world.mt || echo "load_mod_classroom = true" >> data2/worlds/world/world.mt
 docker compose restart luanti2

@@ -79,7 +79,7 @@ This **replaces** the whole roster file. If it can't find `class.txt` or the wor
 
 ```
 cd ~/luanti
-curl -fsSL -o make-roster.sh https://porttack.com/build-lab/mod/make-roster.sh
+curl -fsSL -o make-roster.sh https://luanti-classroom.porttack.com/mod/make-roster.sh
 bash make-roster.sh class.txt data2
 ```
 

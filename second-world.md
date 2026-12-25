@@ -48,7 +48,7 @@ On the server Mac, in Terminal:
 
 ```
 cd ~/luanti
-curl -fsSL -o new-world.sh https://porttack.com/build-lab/mod/new-world.sh
+curl -fsSL -o new-world.sh https://luanti-classroom.porttack.com/mod/new-world.sh
 bash new-world.sh luanti2 class.txt
 ```
 
@@ -58,7 +58,7 @@ If the roster couldn't be built, it says why and what to run. You can run that p
 
 ```
 cd ~/luanti
-curl -fsSL -o make-roster.sh https://porttack.com/build-lab/mod/make-roster.sh
+curl -fsSL -o make-roster.sh https://luanti-classroom.porttack.com/mod/make-roster.sh
 bash make-roster.sh class.txt data2
 ```
 
