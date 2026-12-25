@@ -28,7 +28,7 @@ On the server Mac. It takes about two minutes and doesn't touch your other world
 cd ~/luanti
 mkdir -p data3/games data3/mods/classroom
 cp -R data/games/mineclone2 data3/games/
-for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua limits.lua mod.conf; do
+for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua areas.lua portals.lua ocean.lua pregen.lua mobs.lua limits.lua mod.conf; do
   curl -L -o data3/mods/classroom/$f https://luanti-classroom.porttack.com/mod/classroom/$f
 done
 
