@@ -61,8 +61,11 @@ something was built a certain way, what happened in class, or what he decided an
 - Do not edit these files, and do not copy their text into the site. If a note holds
   something worth publishing, write it fresh, in his voice, as a page.
 - The folder is excluded from the Jekyll build (`exclude:` in `_config.yml`), so it is
-  not served on the site. It is still in a public GitHub repo. Keep credentials and
-  student information out of it, and check a new file before committing it.
+  not served on the site. It is still in a public GitHub repo. Keep out of it:
+  credentials, student information, and anything about named colleagues (names, drafted
+  emails, who agreed to what). Read a new file in full before committing it. A file that
+  has to stay local is listed in `.gitignore`: `BuildLabProjectHandoff26-12-21.md` is one,
+  and an earlier version of it was pushed by mistake and removed from the history.
 - Files are named by topic and date. Read the newest relevant one first.
 
 ## Licensing
