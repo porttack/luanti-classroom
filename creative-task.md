@@ -1,13 +1,11 @@
 ---
 layout: page
 title: "Build Lab Creative Task: One True Thing About Me"
-permalink: /build-lab/creative-task/
-redirect_from:
-  - /build-lab-creative-task/
+permalink: /creative-task/
 ---
 
 <!-- DRAFT NOTES (delete before publishing)
-Student-facing print page for Day 1 (/build-lab/day-1/). Modeled on the requirements-list-plus-self-check shape of CMU CS Academy creative tasks. Keep it free of
+Student-facing print page for Day 1 (/day-1/). Modeled on the requirements-list-plus-self-check shape of CMU CS Academy creative tasks. Keep it free of
 teacher cues. Print on one or two sheets. Eventually this belongs in learn with the other worksheets. -->
 
 <style>

@@ -1,17 +1,15 @@
 ---
 layout: page
 title: "Build Lab: Create or Reset a World"
-permalink: /build-lab/second-world/
-redirect_from:
-  - /build-lab-second-world/
+permalink: /second-world/
 ---
 
 <!-- DRAFT NOTES (delete before publishing)
-Replaces the earlier hand-pasted second-world steps with one script (build-lab/mod/new-world.sh). Tested on the real 5.15.0 image in a scratch folder: a fresh create (compose entry,
+Replaces the earlier hand-pasted second-world steps with one script (mod/new-world.sh). Tested on the real 5.15.0 image in a scratch folder: a fresh create (compose entry,
 mod, settings, roster, start), a refusal to delete without confirmation, and a confirmed wipe that saves a backup first and leaves one settings block. NOT tested: joining the new world from a
 client, or how 100 x 100 plots in a grid of 6 feel to students. -->
 
-How to make a new world for a class, or wipe one and start over, with one command. It's meant for a class that should have its own world, such as class 2, so the other class's builds stay untouched. You need the [Mac server setup](/build-lab/server-setup/) done and your first server working.
+How to make a new world for a class, or wipe one and start over, with one command. It's meant for a class that should have its own world, such as class 2, so the other class's builds stay untouched. You need the [Mac server setup](/server-setup/) done and your first server working.
 
 Each world is its own server on its own port. Students join the same address with that world's port. Accounts, builds and settings are separate, and both worlds can run at the same time.
 
@@ -20,12 +18,12 @@ Each world is its own server on its own port. Students join the same address wit
 | `luanti` | 30000 | `~/luanti/data` |
 | `luanti2` | 30001 | `~/luanti/data2` |
 
-The survival world (`luanti3`, port 30002) has [its own page](/build-lab/survival-world/).
+The survival world (`luanti3`, port 30002) has [its own page](/survival-world/).
 
 ## What the script does
 
 - Wipes the world if there is one, **after saving a backup** in your home folder. That deletes every build and **every account**, so students start over and pick new passwords.
-- Installs the classroom mod and applies the classroom settings: creative mode, no damage, no mobs, chat off, low mob limits, and **students can place and use only building blocks**. Potions, eggs, redstone, weapons, tools, food and everything else are off. To allow decorations such as fences, panes, torches and doors, see the settings on the [classroom mod page](/build-lab/classroom-mod/#settings).
+- Installs the classroom mod and applies the classroom settings: creative mode, no damage, no mobs, chat off, low mob limits, and **students can place and use only building blocks**. Potions, eggs, redstone, weapons, tools, food and everything else are off. To allow decorations such as fences, panes, torches and doors, see the settings on the [classroom mod page](/classroom-mod/#settings).
 - Sets the plots to **100 × 100 blocks, in a grid of 6**: computers 1 to 6 are the first row, 7 to 12 the next, and so on. Students type `/spot` to get to theirs, so nobody types coordinates.
 - Builds the roster from your class list, so only your students can join.
 - Starts the server.
@@ -91,7 +89,7 @@ Join with the server's address and the new port as `teacher`, before any student
 
 With the settings above, a student's plot is 100 blocks wide and 100 long. Computer `n` sits in column `((n − 1) mod 6) + 1` and row `(n − 1) ÷ 6`. Its middle is at X = column × 100 and Z = 50 + row × 100. So computer 1 is at X = 100, Z = 50, which means its plot runs from X = 50 to 149 and Z = 0 to 99. Computer 7 is straight north of it, at Z = 150. A class of 30 fills a block about 600 across and 500 deep. Plots never overlap, and everything else is off limits to students.
 
-To change the layout later, edit `data2/main-config/minetest.conf` and restart that world. The settings are `classroom_plot_width`, `classroom_plot_length` and `classroom_plot_columns` (use `0` for one long row). They're explained on the [classroom mod page](/build-lab/classroom-mod/#settings).
+To change the layout later, edit `data2/main-config/minetest.conf` and restart that world. The settings are `classroom_plot_width`, `classroom_plot_length` and `classroom_plot_columns` (use `0` for one long row). They're explained on the [classroom mod page](/classroom-mod/#settings).
 
 ## Keep other classes out
 

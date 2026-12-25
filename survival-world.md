@@ -1,7 +1,7 @@
 ---
 layout: page
 title: "Build Lab: A Survival World for Fun"
-permalink: /build-lab/survival-world/
+permalink: /survival-world/
 ---
 
 <!-- DRAFT NOTES (delete before publishing)
@@ -18,7 +18,7 @@ What's different from the build-lab worlds:
 - **No plots.** Plots would block students from digging anywhere but their own strip, which defeats survival. Everyone can dig anywhere. Treat anything built here as unprotected, and say so up front.
 - **Still controlled.** The classroom mod is installed, so `/freeze`, `/lock`, `/pause`, `/who` and the activity log work. Survival needs tools and food, so the item rule here is a short never-allowed list (spawn eggs, TNT, the lava bucket, mob spawners and bedrock) and not the building-blocks-only list from the other worlds, and explosions and mobs can't break blocks. Chat is still off, and the roster still decides who can join if you give the world one.
 
-This matches the "sandbox" idea in the [plan](/build-lab/): a place for free time that isn't graded, kept apart from the graded work so it can never be used as a reward or a punishment.
+This matches the "sandbox" idea in the [plan](/plan/): a place for free time that isn't graded, kept apart from the graded work so it can never be used as a reward or a punishment.
 
 ## 1. Create the survival world: one paste
 
@@ -102,7 +102,7 @@ cd ~/luanti
 cp data2/worlds/world/roster.txt data3/worlds/world/roster.txt && cat data3/worlds/world/roster.txt
 ```
 
-Use `data` instead of `data2` if your list is in the world on port 30000. If `cp` says the file isn't there, build the roster first from the [commands page](/build-lab/commands/#build-the-roster-from-classtxt). The plots part is switched off in this world, so the computer numbers in the file don't matter here. The same rules apply as in your other worlds: only listed names can join, a second login under the same name is refused, and `/logins` shows who came and went.
+Use `data` instead of `data2` if your list is in the world on port 30000. If `cp` says the file isn't there, build the roster first from the [commands page](/commands/#build-the-roster-from-classtxt). The plots part is switched off in this world, so the computer numbers in the file don't matter here. The same rules apply as in your other worlds: only listed names can join, a second login under the same name is refused, and `/logins` shows who came and went.
 
 ## 3. Set yourself up
 

@@ -1,6 +1,6 @@
 ---
 title: "Build Lab Teacher Cheat Sheet"
-permalink: /build-lab/teacher-sheet/
+permalink: /teacher-sheet/
 ---
 <!doctype html>
 <html lang="en">
@@ -106,7 +106,7 @@ permalink: /build-lab/teacher-sheet/
   </table>
 
   <h2>The server (Terminal on the Mac)</h2>
-  <p><b>Start and keep it running:</b> <code>bash ~/src/porttack.com/build-lab/mod/hub-local.sh autostart</code>. This also starts it at login and restarts it if it stops. <b>Turn that off:</b> same command with <code>stop-autostart</code>.</p>
+  <p><b>Start and keep it running:</b> <code>bash ~/src/luanti-classroom/mod/hub-local.sh autostart</code>. This also starts it at login and restarts it if it stops. <b>Turn that off:</b> same command with <code>stop-autostart</code>.</p>
   <p><b>Restart it:</b> <code>launchctl kickstart -k gui/$(id -u)/com.porttack.buildlab</code>. Wait 30 seconds. A restart disconnects everyone, so do it between classes, and every <code>/invite</code> is forgotten.</p>
   <p><b>Watch it:</b> <code>tail -f ~/luanti-hub/server.log</code> ends with "all areas are built" after a good start. World and roster: <code>~/luanti-hub/world</code>. Settings: <code>~/luanti-hub/minetest.conf</code>.</p>
   <p><b>Lid closed:</b> <code>pmset -g | grep Sleep</code> should show <code>SleepDisabled 1</code>.</p>

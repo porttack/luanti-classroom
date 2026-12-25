@@ -1,0 +1,21 @@
+title: Luanti Classroom
+description: >-
+  A classroom layer for the Luanti game engine and the VoxeLibre game: a class
+  roster, building plots, places with their own rules, and staff tools. Runs on
+  one Mac, with no Docker and no student installs beyond the game client.
+baseurl: ""
+url: "https://luanti-classroom.porttack.com"
+
+author:
+  name: "Eric Brown"
+  url: "https://porttack.com"
+
+# Not published: the repo's own working notes.
+exclude:
+  - CLAUDE.md
+  - README.md
+  - LICENSE
+  - Gemfile
+  - Gemfile.lock
+  - attic
+  - vendor

@@ -1,18 +1,16 @@
 ---
 layout: page
 title: "Build Lab: Classroom Mod (roster, plots, spots, freeze, lock, pause)"
-permalink: /build-lab/classroom-mod/
-redirect_from:
-  - /build-lab-classroom-mod/
+permalink: /classroom-mod/
 ---
 
 <!-- DRAFT NOTES (delete before publishing)
-Source is in /build-lab/mod/classroom/ (init.lua, activity.lua, roster.lua, plots.lua, spots.lua, viewing.lua, limits.lua, mod.conf). Tested on the real 5.15.0 server image against a copy of the period 1 backup
+Source is in /mod/classroom/ (init.lua, activity.lua, roster.lua, plots.lua, spots.lua, viewing.lua, limits.lua, mod.conf). Tested on the real 5.15.0 server image against a copy of the period 1 backup
 world: about 70 checks pass (roster refuses unlisted names and wrong capitals, staff are recognised from the real accounts, the edges of the plot to the block, invite and uninvite,
 lock beats plots, roster add and remove update roster.txt, refusals reach the activity log, address changes are noticed). NOT tested, because each needs a real connected player: freeze, the banner, /spot, /spotall, /visit, /gallery, /grade, /who, the activity log's JOIN and LEAVE lines, the staff alert for a new address, the "not your spot" message, the real right-click on a blocked item, whether VoxeLibre
 honours the protection for every kind of placing and digging, and whether students without the shout privilege can use /invite and /spot. Try them with one student account first. -->
 
-A server mod for classroom control. It runs on the server only, so the student Macs need nothing installed. The source is short and readable, in [build-lab/mod/classroom](/build-lab/mod/classroom/init.lua).
+A server mod for classroom control. It runs on the server only, so the student Macs need nothing installed. The source is short and readable, in [build-lab/mod/classroom](/mod/classroom/init.lua).
 
 ## What it does
 
@@ -99,7 +97,7 @@ curl -fsSL -o make-roster.sh https://porttack.com/build-lab/mod/make-roster.sh
 bash make-roster.sh class.txt data2
 ```
 
-It writes `EricB 7`, `EmmaN 10` and `MariaC 12` from `Eric Brown 7`, `Emma N 10` and `Maria De La Cruz 12`. If it can't find a file, it says so. It lists any line it skipped and warns about duplicates. Fix duplicate names by hand, for example `EricB2`. To make a whole new world with a roster, see [Create or Reset a World](/build-lab/second-world/).
+It writes `EricB 7`, `EmmaN 10` and `MariaC 12` from `Eric Brown 7`, `Emma N 10` and `Maria De La Cruz 12`. If it can't find a file, it says so. It lists any line it skipped and warns about duplicates. Fix duplicate names by hand, for example `EricB2`. To make a whole new world with a roster, see [Create or Reset a World](/second-world/).
 
 Don't also run the separate `whitelist` mod. The roster does the same job.
 
@@ -152,7 +150,7 @@ These all go in `data/main-config/minetest.conf` (or `data2/...`), and need a re
 | `classroom_plot_width` | 20 | How wide a plot is, and the spacing between plots. |
 | `classroom_plot_length` | 100 | How long a plot is. |
 | `classroom_plot_columns` | 0 | Plots per row. `0` puts every computer in one long row along X. With `6`, computers 1 to 6 are the first row, 7 to 12 the next, and so on, which keeps a class in a compact block. The new-world script uses 6. |
-| `classroom_hub` | false | Turn on the [hub world](/build-lab/hub-world/): a neutral hub and creative, survival and PvP areas reached by portals. |
+| `classroom_hub` | false | Turn on the [hub world](/hub-world/): a neutral hub and creative, survival and PvP areas reached by portals. |
 | `classroom_hub_y` | 200 | Height of the hub platform. |
 | `classroom_creative_y` | 250 | Height of the flat grass floor the plots sit on in a hub world. |
 | `classroom_ocean_depth` | 24 | How deep the water is in the ocean area of a hub world. |
@@ -162,7 +160,7 @@ These all go in `data/main-config/minetest.conf` (or `data2/...`), and need a re
 | `classroom_pregen_on_start` | false | Run `/pregen all` about 20 seconds after the server starts. For a run with no console: set it, start the server, then remove it. |
 | `classroom_lag_watch` | true | The lag watcher: when the server lags and there are hostile mobs, it removes them and turns spawning off until it recovers. `false` turns it off. |
 | `classroom_lag_high`, `classroom_lag_ok`, `classroom_lag_min_players` | 0.4, 0.15, 4 | Seconds of lag that trip the watcher, seconds that count as recovered, and the fewest players online for it to act. |
-| `classroom_plots` | true | Set to `false` to switch plots off, for a world where students need to dig anywhere, such as a [survival world](/build-lab/survival-world/). The roster, the lock and the other tools still work. |
+| `classroom_plots` | true | Set to `false` to switch plots off, for a world where students need to dig anywhere, such as a [survival world](/survival-world/). The roster, the lock and the other tools still work. |
 | `classroom_item_mode` | `allowlist` | `allowlist`: students can use only the allowed items. `blocklist`: everything works except the never-allowed list (for survival). `off`: no item rules. |
 | `classroom_allowed_items` | `group:building_block` | What counts as allowed in allowlist mode. Item names and `group:` entries, separated by commas. Add `group:deco_block` for decorations. |
 | `classroom_blocked_items` | spawn eggs, TNT, lava bucket, mob spawner, bedrock | Never allowed, even if the allowed list covers it. `none` for nothing. |
@@ -237,4 +235,4 @@ docker compose restart luanti
 - **Activity.** The mod writes a line to the log on every join, leave and refusal, and remembers the last ten addresses each name has joined from.
 - **Freeze** attaches each student to an invisible object, which stops walking but not looking around. **The banner** is a line of text on each student's screen.
 
-It's a few hundred lines of Lua across six short files, so it would also make a good project for the high school mod unit in the [plan](/build-lab/).
+It's a few hundred lines of Lua across six short files, so it would also make a good project for the high school mod unit in the [plan](/plan/).

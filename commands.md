@@ -1,16 +1,14 @@
 ---
 layout: page
 title: "Build Lab: Commands to Copy and Paste"
-permalink: /build-lab/commands/
-redirect_from:
-  - /build-lab-commands/
+permalink: /commands/
 ---
 
 <!-- DRAFT NOTES (delete before publishing)
-A plain page of the commands for the server Mac, so they can be copied from a browser there. Everything here is also explained on /build-lab/server-setup/
-and /build-lab/day-1/. Run each block in Terminal on the server Mac. -->
+A plain page of the commands for the server Mac, so they can be copied from a browser there. Everything here is also explained on /server-setup/
+and /day-1/. Run each block in Terminal on the server Mac. -->
 
-Every block below is meant to be copied into Terminal on the server Mac. The first line of each block, `cd ~/luanti`, puts you in the right folder. Explanations are on the [server setup page](/build-lab/server-setup/) and the [Day 1 run sheet](/build-lab/day-1/).
+Every block below is meant to be copied into Terminal on the server Mac. The first line of each block, `cd ~/luanti`, puts you in the right folder. Explanations are on the [server setup page](/server-setup/) and the [Day 1 run sheet](/day-1/).
 
 ## Turn on teleport for new accounts, then restart
 
@@ -85,7 +83,7 @@ curl -fsSL -o make-roster.sh https://porttack.com/build-lab/mod/make-roster.sh
 bash make-roster.sh class.txt data2
 ```
 
-For the world on port 30000, use `data` instead of `data2`. To make a whole new world as well, see [Create or Reset a World](/build-lab/second-world/).
+For the world on port 30000, use `data` instead of `data2`. To make a whole new world as well, see [Create or Reset a World](/second-world/).
 
 ## Lower the mob limits
 
@@ -139,7 +137,7 @@ docker compose start
 
 ## Classroom mod: freeze, lock, pause
 
-Install and test steps are on the [classroom mod page](/build-lab/classroom-mod/). Once installed, in the game as `teacher`:
+Install and test steps are on the [classroom mod page](/classroom-mod/). Once installed, in the game as `teacher`:
 
 ```
 /freeze

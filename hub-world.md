@@ -1,11 +1,11 @@
 ---
 layout: page
 title: "Build Lab: The Hub World"
-permalink: /build-lab/hub-world/
+permalink: /hub-world/
 ---
 
 <!-- DRAFT NOTES (delete before publishing)
-One world with a neutral hub and four places reached by portals, run natively on a Mac with no Docker (build-lab/mod/hub-local.sh).
+One world with a neutral hub and four places reached by portals, run natively on a Mac with no Docker (mod/hub-local.sh).
 Tested with REAL Luanti 5.15.0 clients on macOS, scripted by a test mod, in scratch folders: a student walked through every portal and a teacher (staff) account
 walked through three of them. About 70 checks pass. The one check that failed was a wrong expectation in the test (the layer below an exhibit floor), re-checked directly.
 NOT tested: how it looks (nobody has seen the platform, portals or labels by eye), walking into a portal by hand (the test moved the player into it), two real students
@@ -151,7 +151,7 @@ What isn't tested yet: how any of it looks (nobody has seen the platform, the po
 | Museum | X 11900 to 12800, Z −50 to 800, a flat floor at height 250 |
 | Ocean | X 15040 to 15660, Z −10 to 610, a sand floor at height 250 under 24 blocks of water |
 
-The settings are in `~/luanti-hub/minetest.conf`: `classroom_hub` (on), `classroom_hub_y` (200), `classroom_creative_y` (250), `classroom_ocean_depth` (24), `classroom_ocean_wildlife` (10), `classroom_max_computer` (36), `classroom_play_radius` (300), and the plot and item settings from the [classroom mod page](/build-lab/classroom-mod/#settings). Restart the server after you change one. The server log is `~/luanti-hub/server.log`.
+The settings are in `~/luanti-hub/minetest.conf`: `classroom_hub` (on), `classroom_hub_y` (200), `classroom_creative_y` (250), `classroom_ocean_depth` (24), `classroom_ocean_wildlife` (10), `classroom_max_computer` (36), `classroom_play_radius` (300), and the plot and item settings from the [classroom mod page](/classroom-mod/#settings). Restart the server after you change one. The server log is `~/luanti-hub/server.log`.
 
 ## Later: ocean work, submarines and robots
 
