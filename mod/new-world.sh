@@ -73,7 +73,7 @@ if [ -d "$data/worlds/world" ]; then
 fi
 
 # 3. the classroom mod
-for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua areas.lua portals.lua ocean.lua pregen.lua mobs.lua limits.lua mod.conf; do
+for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua areas.lua portals.lua ocean.lua pregen.lua mobs.lua limits.lua telemetry.lua mod.conf; do
   curl -fsSL -o "$data/mods/classroom/$f" "$base/classroom/$f" || { echo "Could not download $f from $base."; exit 1; }
 done
 echo "Installed the classroom mod."

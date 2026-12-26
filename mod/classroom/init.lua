@@ -19,6 +19,7 @@
 --   mobs.lua     /mobs on|off|near, and a lag watcher that clears hostile mobs and pauses spawning
 --   portals.lua  the hub platform, the portals, and walking through them
 --   limits.lua   students can place and use only building blocks (an allowlist)
+--   telemetry.lua  a line in the log every 30 seconds with the server's load, for working out a bad class afterwards
 --
 -- Staff are never frozen or locked. Staff means any account with the "server"
 -- privilege. The server owner has it automatically, and you can give it to another
@@ -49,6 +50,7 @@ dofile(modpath .. "/portals.lua")(C)
 dofile(modpath .. "/pregen.lua")(C)
 dofile(modpath .. "/mobs.lua")(C)
 dofile(modpath .. "/limits.lua")(C)
+dofile(modpath .. "/telemetry.lua")(C)
 
 -- An invisible entity that a frozen player is attached to. An attached player
 -- cannot walk, jump or fly, but can still look around.
