@@ -24,10 +24,16 @@ export class Sessions {
     this.now = now;
     this.map = new Map();
   }
-  open() {
+  // `who` is the game account the session was opened with, or '' for the dashboard password.
+  open(who = '') {
     const token = crypto.randomBytes(24).toString('hex');
     this.map.set(token, this.now() + this.ttl);
+    this.names = this.names || new Map();
+    this.names.set(token, who);
     return token;
+  }
+  who(token) {
+    return this.valid(token) ? (this.names?.get(token) || '') : '';
   }
   valid(token) {
     const until = this.map.get(token);

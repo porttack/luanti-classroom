@@ -38,6 +38,8 @@
   .status.paused { color: #f0a868; }
   .acts { flex: none; display: flex; gap: 3px; }
   .tiny { padding: 1px 6px; font-size: 12px; }
+  .icon { padding: 2px 3px; line-height: 0; }
+  .icon svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .cls { padding: 1px 8px; font-size: 12px; border-radius: 10px; }
   .cls.on { background: #3d78b8; border-color: #3d78b8; color: #fff; }
   h2 { margin: 0; padding: 8px 10px 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #8d99a5; font-weight: 600; }
@@ -254,6 +256,19 @@ function render() {
     });
     const pwBox = li.querySelector('.acts') || (() => { const a = document.createElement('span'); a.className = 'acts'; li.appendChild(a); return a; })();
     pwBox.appendChild(pw);
+    // Go to this student's plot, or their ocean plot. Small icons, to keep the line short.
+    if (p.computer != null) {
+      const go = (place, title, svg) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'tiny icon';
+        b.title = title + ' ' + p.name; b.setAttribute('aria-label', b.title); b.innerHTML = svg;
+        b.addEventListener('click', () => command({ cmd: 'visit', name: p.name, place }));
+        return b;
+      };
+      pwBox.prepend(
+        go('plot', 'Go to the plot of', '<svg viewBox="0 0 16 16"><path d="M8 14.5S3 10 3 6.5a5 5 0 0 1 10 0C13 10 8 14.5 8 14.5z"/><circle cx="8" cy="6.5" r="1.7"/></svg>'),
+        go('ocean', 'Go to the ocean plot of', '<svg viewBox="0 0 16 16"><path d="M1 6c1.7-2 3.3-2 5 0s3.3 2 5 0 3-2 4 0M1 11c1.7-2 3.3-2 5 0s3.3 2 5 0 3-2 4 0"/></svg>'),
+      );
+    }
     ul.appendChild(li);
   }
   window.scrollTo(0, keepScroll);

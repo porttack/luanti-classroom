@@ -23,6 +23,7 @@
 --   {"id":"..","cmd":"allow",    "name":"NAME"}    Luanti time on for one student (see below)
 --   {"id":"..","cmd":"block",    "name":"NAME"}    off: they cannot join, and are removed if online
 --   {"id":"..","cmd":"reset_password", "name":"X"}  forget X's password (X chooses a new one at the next sign-in)
+--   {"id":"..","cmd":"visit", "name":"X", "place":"plot"|"ocean", "who":"Teacher"}  move that teacher to X's plot
 --   {"id":"..","cmd":"allow_class", "class":N}     N = 0..10, or "all": every roster student in it
 --   {"id":"..","cmd":"block_class", "class":N}
 --   {"id":"..","cmd":"block_offline_class", "class":N}   block the ones not online
@@ -399,6 +400,22 @@ return function(C)
 			end
 			core.remove_player_auth(name)
 			return true, name .. " password cleared"
+		end,
+		-- Take the teacher who is signed in to the dashboard (cmd.who, added by the dashboard
+		-- program from the session, never from the page) to a student's plot or ocean plot.
+		visit = function(cmd)
+			local who, name = cmd.who, cmd.name
+			if type(who) ~= "string" or type(name) ~= "string" or not name:match("^[%w_-]+$") then
+				return false, "bad request"
+			end
+			if not untargeted(who) then return false, who .. " is not a teacher" end
+			local teacher = core.get_player_by_name(who)
+			if not teacher then return false, "You are not in the game" end
+			if teacher:get_attach() then return false, "You can't move right now" end
+			local pos = C.spot_pos and C.spot_pos(name, cmd.place == "ocean" and "ocean" or nil)
+			if not pos then return false, name .. " has no plot" end
+			teacher:set_pos(pos)
+			return true, "at " .. name .. (cmd.place == "ocean" and "'s ocean plot" or "'s plot")
 		end,
 		hub = function(cmd)
 			local player, err = student(cmd.name)

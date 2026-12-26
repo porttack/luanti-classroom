@@ -32,6 +32,12 @@ export function checkCommand(body) {
     case 'reset_password':
       if (typeof body.name !== 'string' || !NAME.test(body.name)) return { error: 'bad name' };
       return { cmd: { cmd: body.cmd, name: body.name } };
+    // Take the teacher who is signed in (the server adds `who`) to a student's plot.
+    case 'visit': {
+      if (typeof body.name !== 'string' || !NAME.test(body.name)) return { error: 'bad name' };
+      if (body.place !== 'plot' && body.place !== 'ocean') return { error: 'bad place' };
+      return { cmd: { cmd: 'visit', name: body.name, place: body.place } };
+    }
     case 'pause_class':
     case 'resume_class':
     case 'allow_class':

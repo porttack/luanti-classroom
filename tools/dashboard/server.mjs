@@ -187,7 +187,7 @@ async function handle(req, res) {
     try { body = await readBody(req); } catch { return send(res, 400, { error: 'bad request' }, 'application/json', corsFor(req)); }
     if (typeof body.name === 'string' && typeof body.password === 'string' && NAME_OK.test(body.name)
         && checkTeacherLogin(worldDir, body.name, body.password)) {
-      const token = sessions.open();
+      const token = sessions.open(body.name);
       const attrs = `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200` + (secure ? '; Secure' : '');
       return send(res, 200, { ok: true }, 'application/json', { ...corsFor(req), 'Set-Cookie': attrs });
     }
@@ -251,6 +251,11 @@ async function handle(req, res) {
     try { body = await readBody(req); } catch { return send(res, 400, { error: 'bad request' }); }
     const checked = checkCommand(body);
     if (checked.error) return send(res, 400, { error: checked.error });
+    // Going to a plot moves the teacher's own character, so the session must come from the game.
+    if (checked.cmd.cmd === 'visit') {
+      checked.cmd.who = sessions.who(cookieToken(req));
+      if (!checked.cmd.who) return send(res, 400, { error: 'Sign in through the game page to go to a plot.' });
+    }
     const id = crypto.randomBytes(6).toString('hex');
     fs.mkdirSync(path.dirname(commandsFile), { recursive: true });
     fs.appendFileSync(commandsFile, JSON.stringify({ id, ...checked.cmd }) + '\n');
