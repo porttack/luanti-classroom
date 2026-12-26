@@ -6,9 +6,9 @@ permalink: /dashboard/
 
 <!-- DRAFT NOTES (delete before publishing)
 Written by Claude from the code and one test run, 2026-12-26. Eric's words: none yet.
-Tested: the state file, every command, the login, and the page's API, against a scratch 5.18.1 server with four simulated students.
+Tested: the state file, every command (including a blocked student being turned away at the door), the login, and the page's API, against a scratch 5.18.1 server with four simulated students.
 Not tested: the page in a browser (Eric looks first), a real class, the paused-student hold with a real client (it reuses the /pause code), HTTPS.
-Open: names are shown on this page and written to a file in the world folder. Eric approved that for a page behind his login. One shared password for now. -->
+Open: whether new students should start allowed or blocked (the default is allowed; set classroom_default_allowed = false to start every student blocked). Names are shown on this page and written to a file in the world folder. Eric approved that for a page behind his login. One shared password for now. -->
 
 A narrow page for the teacher: who is online, which class and area they are in, how their connection is doing, a checkbox to pause or let each one play, and buttons for a whole class. It runs on its own port, so it works with the browser game, the desktop game, or both, and it needs no commands typed in Luanti.
 
@@ -16,17 +16,18 @@ A narrow page for the teacher: who is online, which class and area they are in, 
 
 - Every student online, with computer number, area (hub, creative, survival and so on), ping and how long since they moved. Students on the roster who are not online are listed under "Not online".
 - A class chooser. Class numbers come from the roster (`c1`, `c2` and so on).
-- A checkbox for each student. Ticked means playing. Unticked pauses that student: they are held in place and cannot place or dig blocks, and a banner tells them why. This is the same hold as `/pause`.
-- Pause class and Resume class for the chosen class, or for all classes.
-- Hub and Kick buttons for one student, and a box to send a line of chat to everyone.
+- **Luanti time.** Every student on the roster has a checkbox, whether online or not. Ticked means they may use Luanti. Unticked means they are turned away at the door with a plain message ("Luanti time is not turned on for you right now. Ask your teacher."), and removed if they are online. The choice is saved with the world and survives a restart. This is how Luanti can be an award.
+- Allow all and Block all for the chosen class, or for every class. A filter shows everyone, only students online, or only students who are blocked.
+- **Pause.** A separate hold for students who are online. Pause holds a student in place and stops them placing or digging, with a banner that says why. It is the same hold as `/pause`, and it ends when you resume or the server restarts. Pause online and Resume online do it for a whole class.
+- A Hub button for one student, and a box to send a line of chat to everyone. (Removing a student is Block.)
 
-Teachers (anyone with the `server` privilege) are never paused, sent or kicked.
+Teachers (anyone with the `server` privilege) are never blocked, paused, sent or kicked.
 
 ## How it works
 
 A Luanti mod cannot open a port. The `classroom` mod (`dashboard.lua`) writes `<world>/dashboard/state.json` every two seconds and reads commands from `<world>/dashboard/commands.jsonl`. The dashboard program (`tools/dashboard/server.mjs`) serves the page, checks the teacher password, and passes commands along. It never touches the game connection, so the browser proxy is not involved.
 
-The mod accepts only a fixed list of commands: pause and resume (one student or a class), hub, kick and say. Paused students stay paused until resumed or until the server restarts.
+The mod accepts only a fixed list of commands: allow and block (one student or a class), pause and resume (one student or a class), hub, kick and say. The allow and block choices are saved in `<world>/dashboard/allowed.json`. A student with no saved choice gets `classroom_default_allowed` (true unless you set it to false in `minetest.conf`).
 
 The program has to run on the same computer as the server, since it reads the world folder.
 

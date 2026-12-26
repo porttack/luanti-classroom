@@ -20,11 +20,21 @@
 --   {"id":"..","cmd":"resume",   "name":"NAME"}
 --   {"id":"..","cmd":"pause_class",  "class":N}    N = 0..10, or "all"
 --   {"id":"..","cmd":"resume_class", "class":N}
+--   {"id":"..","cmd":"allow",    "name":"NAME"}    Luanti time on for one student (see below)
+--   {"id":"..","cmd":"block",    "name":"NAME"}    off: they cannot join, and are removed if online
+--   {"id":"..","cmd":"allow_class", "class":N}     N = 0..10, or "all": every roster student in it
+--   {"id":"..","cmd":"block_class", "class":N}
 --   {"id":"..","cmd":"hub",      "name":"NAME"}    send one student to the hub
 --   {"id":"..","cmd":"kick",     "name":"NAME"}
 --   {"id":"..","cmd":"say",      "text":"..."}     a line of chat to everyone, from the teacher
 --
 -- Paused students stay paused until resumed or the server restarts, as with /pause.
+--
+-- "Allowed" is separate from "paused": it is whether a student may be on the server at all,
+-- for using Luanti as an award. A student who is not allowed is turned away at the door with
+-- a plain message. It is saved in <world>/dashboard/allowed.json and survives a restart.
+--
+--   classroom_default_allowed = true    what a student with no saved choice gets
 --
 --   classroom_dashboard_interval = 2    seconds between state files; 0 turns the dashboard off
 
@@ -38,6 +48,55 @@ return function(C)
 	core.mkdir(dir)
 	local state_path = dir .. "/state.json"
 	local commands_path = dir .. "/commands.jsonl"
+
+	-- Who may use Luanti at all. Only explicit choices are saved: name -> true or false. A name
+	-- with no entry gets the default.
+	local allowed_path = dir .. "/allowed.json"
+	local default_allowed = core.settings:get_bool("classroom_default_allowed", true)
+	local choices = {}
+	do
+		local f = io.open(allowed_path, "r")
+		if f then
+			local data = core.parse_json(f:read("*a") or "")
+			f:close()
+			if type(data) == "table" then
+				for name, v in pairs(data) do
+					if type(v) == "boolean" then choices[name] = v end
+				end
+			end
+		end
+	end
+
+	local function is_allowed(name)
+		local v = choices[name]
+		if v == nil then return default_allowed end
+		return v
+	end
+	C.is_allowed = is_allowed
+
+	local function save_choices()
+		local text = core.write_json(choices)
+		local tmp = allowed_path .. ".tmp"
+		local f = io.open(tmp, "w")
+		if not f then
+			core.log("warning", "[classroom] dashboard: could not save allowed.json")
+			return
+		end
+		f:write(text or "{}")
+		f:close()
+		os.rename(tmp, allowed_path)
+	end
+
+	-- Staff and the server owner always get in. Everyone else needs to be allowed.
+	core.register_on_prejoinplayer(function(name)
+		if name == core.settings:get("name") or C.is_staff(name) then
+			return
+		end
+		if not is_allowed(name) then
+			C.log("REFUSED", name, "Luanti time is not turned on for this student")
+			return "Luanti time is not turned on for you right now. Ask your teacher."
+		end
+	end)
 
 	-- When each student last did something: moved, or pressed a control.
 	local last_pos, last_active = {}, {}
@@ -88,6 +147,7 @@ return function(C)
 				ping_ms = info and info.avg_rtt and math.floor(info.avg_rtt * 1000) or nil,
 				idle_s = now - (last_active[name] or now),
 				paused = C.state.paused[name] == true,
+				allowed = is_allowed(name),
 			}
 		end
 		table.sort(players, function(a, b)
@@ -100,7 +160,7 @@ return function(C)
 		for _, name in ipairs(C.roster_names and C.roster_names() or {}) do
 			if not online[name] then
 				local e = C.roster_get(name)
-				not_online[#not_online + 1] = { name = name, class = e.class or 0, computer = e.computer }
+				not_online[#not_online + 1] = { name = name, class = e.class or 0, computer = e.computer, allowed = is_allowed(name) }
 			end
 		end
 		return {
@@ -113,6 +173,7 @@ return function(C)
 				locked = C.state.locked,
 			},
 			max_class = C.max_class,
+			default_allowed = default_allowed,
 			players = players,
 			not_online = not_online,
 			results = results,
@@ -210,6 +271,56 @@ return function(C)
 				end
 			end
 			return true, n .. " resumed"
+		end,
+		allow = function(cmd)
+			local name = cmd.name
+			if type(name) ~= "string" or not name:match("^[%w_-]+$") then return false, "bad name" end
+			if C.is_staff(name) then return false, name .. " is staff" end
+			choices[name] = true
+			save_choices()
+			return true, name .. " allowed"
+		end,
+		block = function(cmd)
+			local name = cmd.name
+			if type(name) ~= "string" or not name:match("^[%w_-]+$") then return false, "bad name" end
+			if C.is_staff(name) then return false, name .. " is staff" end
+			choices[name] = false
+			save_choices()
+			C.state.paused[name] = nil
+			if core.get_player_by_name(name) then
+				core.kick_player(name, "Your Luanti time is over for now.")
+			end
+			return true, name .. " blocked"
+		end,
+		allow_class = function(cmd)
+			local class = class_arg(cmd.class)
+			if class == nil then return false, "bad class" end
+			local n = 0
+			for _, name in ipairs(C.roster_names()) do
+				if (class == "all" or C.class_of(name) == class) and not C.is_staff(name) then
+					choices[name] = true
+					n = n + 1
+				end
+			end
+			save_choices()
+			return true, n .. " allowed"
+		end,
+		block_class = function(cmd)
+			local class = class_arg(cmd.class)
+			if class == nil then return false, "bad class" end
+			local n = 0
+			for _, name in ipairs(C.roster_names()) do
+				if (class == "all" or C.class_of(name) == class) and not C.is_staff(name) then
+					choices[name] = false
+					C.state.paused[name] = nil
+					if core.get_player_by_name(name) then
+						core.kick_player(name, "Your Luanti time is over for now.")
+					end
+					n = n + 1
+				end
+			end
+			save_choices()
+			return true, n .. " blocked"
 		end,
 		hub = function(cmd)
 			local player, err = student(cmd.name)

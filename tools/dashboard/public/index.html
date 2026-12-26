@@ -29,6 +29,8 @@
   #list li { padding: 6px 10px; border-bottom: 1px solid #262d34; }
   #list li.paused { background: #2b2420; }
   .line1 { display: flex; align-items: center; gap: 7px; }
+  #list li.blocked .name { text-decoration: line-through; color: #8d99a5; }
+  #list li.away { opacity: .75; }
   .line1 label { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; cursor: pointer; }
   .line1 .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .line1 .comp { color: #9aa5b0; font-size: 12px; }
@@ -67,8 +69,15 @@
       <select id="classsel" aria-label="Class"></select>
     </div>
     <div class="row all">
-      <button id="pauseall" class="warn" type="button">Pause class</button>
-      <button id="resumeall" type="button">Resume class</button>
+      <button id="allowall" type="button" title="Turn Luanti time on for everyone shown in this class">Allow all</button>
+      <button id="blockall" class="warn" type="button" title="Turn it off for everyone in this class, and remove those online">Block all</button>
+    </div>
+    <div class="row all">
+      <button id="pauseall" type="button" title="Hold the students online in this class in place">Pause online</button>
+      <button id="resumeall" type="button">Resume online</button>
+    </div>
+    <div class="row">
+      <select id="showsel" aria-label="Show"><option value="all">Show everyone</option><option value="online">Show online only</option><option value="blocked">Show blocked only</option></select>
     </div>
     <form class="row" id="sayform">
       <input type="text" id="saytext" maxlength="200" placeholder="Message to everyone">
@@ -78,10 +87,6 @@
   <div id="toast" role="status"></div>
   <div id="msg" class="empty" hidden></div>
   <ul id="list"></ul>
-  <details id="offdetails">
-    <summary id="offsum">Not online</summary>
-    <ul id="offline" style="list-style:none;margin:0;padding:0 0 10px"></ul>
-  </details>
   <div style="padding:10px"><button id="logout" class="tiny" type="button">Sign out</button></div>
 </div>
 
@@ -138,6 +143,16 @@ async function command(cmd) {
   setTimeout(refresh, 900);
 }
 
+// A tick or untick takes a second or two to come back in the state. Until it does, show what was
+// just chosen, so the box does not jump back.
+const pending = new Map(); // name -> { allowed, until }
+function shownAllowed(p) {
+  const x = pending.get(p.name);
+  if (x && x.until > Date.now() && x.allowed !== p.allowed) return x.allowed;
+  pending.delete(p.name);
+  return p.allowed;
+}
+
 function render() {
   if (!state) return;
   const dot = $('dot');
@@ -149,11 +164,11 @@ function render() {
   }
   dot.className = 'dot' + (state.stale ? ' stale' : '');
   dot.title = state.stale ? 'No update for ' + state.age_s + ' s' : 'Live';
-  const students = state.players.filter((p) => !p.staff);
-  // Class chooser: every class that has anyone on the roster or online.
+  const online = state.players.filter((p) => !p.staff).map((p) => ({ ...p, online: true }));
+  const rest = state.not_online.map((p) => ({ ...p, online: false, paused: false }));
+  const everyone = [...online, ...rest];
   const classes = new Set([0]);
-  for (const p of students) classes.add(p.class);
-  for (const p of state.not_online) classes.add(p.class);
+  for (const p of everyone) classes.add(p.class);
   const sel = $('classsel');
   const want = ['all', ...[...classes].sort((a, b) => a - b).map(String)];
   if (sel.options.length !== want.length || [...sel.options].some((o, i) => o.value !== want[i])) {
@@ -167,49 +182,64 @@ function render() {
   if (!want.includes(classChoice)) classChoice = 'all';
   sel.value = classChoice;
 
-  const shown = students.filter(inClass);
-  const paused = shown.filter((p) => p.paused).length;
-  $('count').textContent = shown.length + ' online' + (paused ? ', ' + paused + ' paused' : '');
-  $('msg').hidden = !state.stale && students.length > 0;
-  $('msg').textContent = state.stale ? 'No update for ' + state.age_s + ' s. The server may be stopped.' : (students.length ? '' : 'No students online.');
+  const mode = $('showsel').value;
+  let shown = everyone.filter(inClass);
+  const inThisClass = shown;
+  if (mode === 'online') shown = shown.filter((p) => p.online);
+  if (mode === 'blocked') shown = shown.filter((p) => !shownAllowed(p));
+  shown.sort((a, b) => a.class - b.class || (a.computer ?? 1e9) - (b.computer ?? 1e9) || a.name.localeCompare(b.name));
+
+  const nOn = inThisClass.filter((p) => p.online).length;
+  const nAllowed = inThisClass.filter((p) => shownAllowed(p)).length;
+  const nPaused = inThisClass.filter((p) => p.paused).length;
+  $('count').textContent = nOn + ' online, ' + nAllowed + '/' + inThisClass.length + ' allowed' + (nPaused ? ', ' + nPaused + ' paused' : '');
+  $('msg').hidden = !state.stale && inThisClass.length > 0;
+  $('msg').textContent = state.stale ? 'No update for ' + state.age_s + ' s. The server may be stopped.' : (inThisClass.length ? '' : 'No students on the roster.');
 
   const ul = $('list');
+  const keepScroll = window.scrollY;
   ul.textContent = '';
   for (const p of shown) {
+    const allowed = shownAllowed(p);
     const li = document.createElement('li');
-    if (p.paused) li.className = 'paused';
+    li.className = (p.paused ? 'paused ' : '') + (!allowed ? 'blocked ' : '') + (!p.online ? 'away' : '');
     const l1 = document.createElement('div'); l1.className = 'line1';
     const label = document.createElement('label');
-    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !p.paused;
-    cb.title = p.paused ? 'Paused. Tick to let them play.' : 'Playing. Untick to pause.';
-    cb.addEventListener('change', () => command({ cmd: cb.checked ? 'resume' : 'pause', name: p.name }));
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = allowed;
+    cb.title = allowed ? 'Luanti time is on. Untick to turn it off.' : 'Luanti time is off. Tick to turn it on.';
+    cb.addEventListener('change', () => {
+      pending.set(p.name, { allowed: cb.checked, until: Date.now() + 5000 });
+      command({ cmd: cb.checked ? 'allow' : 'block', name: p.name });
+    });
     const name = document.createElement('span'); name.className = 'name'; name.textContent = p.name;
     label.append(cb, name);
     if (p.computer != null) { const c = document.createElement('span'); c.className = 'comp'; c.textContent = '#' + p.computer; label.appendChild(c); }
-    const acts = document.createElement('span'); acts.className = 'acts';
-    const hub = document.createElement('button'); hub.type = 'button'; hub.className = 'tiny'; hub.textContent = 'Hub'; hub.title = 'Send to the hub';
-    hub.addEventListener('click', () => command({ cmd: 'hub', name: p.name }));
-    const kick = document.createElement('button'); kick.type = 'button'; kick.className = 'tiny danger'; kick.textContent = 'Kick';
-    kick.addEventListener('click', () => { if (confirm('Remove ' + p.name + ' from the server?')) command({ cmd: 'kick', name: p.name }); });
-    acts.append(hub, kick);
-    l1.append(label, acts);
+    l1.appendChild(label);
+    if (p.online) {
+      const acts = document.createElement('span'); acts.className = 'acts';
+      const pz = document.createElement('button'); pz.type = 'button'; pz.className = 'tiny';
+      pz.textContent = p.paused ? 'Resume' : 'Pause'; pz.title = p.paused ? 'Let them move and build again' : 'Hold them in place and stop building';
+      pz.addEventListener('click', () => command({ cmd: p.paused ? 'resume' : 'pause', name: p.name }));
+      const hub = document.createElement('button'); hub.type = 'button'; hub.className = 'tiny'; hub.textContent = 'Hub'; hub.title = 'Send to the hub';
+      hub.addEventListener('click', () => command({ cmd: 'hub', name: p.name }));
+      acts.append(pz, hub);
+      l1.appendChild(acts);
+    }
+    li.appendChild(l1);
     const l2 = document.createElement('div'); l2.className = 'line2';
-    l2.appendChild(chip(AREAS[p.area] || p.area));
-    if (p.ping_ms != null) l2.appendChild(chip(p.ping_ms + ' ms', p.ping_ms > 400 ? 'slow' : ''));
-    const idle = idleText(p.idle_s); if (idle) l2.appendChild(chip(idle, 'idle'));
-    if (p.paused) l2.appendChild(chip('paused'));
-    li.append(l1, l2);
+    if (p.online) {
+      l2.appendChild(chip(AREAS[p.area] || p.area));
+      if (p.ping_ms != null) l2.appendChild(chip(p.ping_ms + ' ms', p.ping_ms > 400 ? 'slow' : ''));
+      const idle = idleText(p.idle_s); if (idle) l2.appendChild(chip(idle, 'idle'));
+      if (p.paused) l2.appendChild(chip('paused'));
+    } else {
+      l2.appendChild(chip('not online'));
+    }
+    if (classChoice === 'all') l2.appendChild(chip(classLabel(p.class)));
+    li.appendChild(l2);
     ul.appendChild(li);
   }
-
-  const off = state.not_online.filter(inClass);
-  $('offsum').textContent = 'Not online (' + off.length + ')';
-  const ol = $('offline'); ol.textContent = '';
-  for (const p of off) {
-    const li = document.createElement('li');
-    li.textContent = p.name + (p.computer != null ? '  #' + p.computer : '') + (classChoice === 'all' ? '  ' + classLabel(p.class) : '');
-    ol.appendChild(li);
-  }
+  window.scrollTo(0, keepScroll);
   // The last result the server reported, if it was a refusal.
   const bad = (state.results || []).filter((r) => !r.ok).pop();
   if (bad && bad.id !== render.lastBad) { render.lastBad = bad.id; toast(bad.text || 'The server refused that', true); }
@@ -224,9 +254,18 @@ function start() { show('app'); refresh(); timer = setInterval(refresh, 2000); }
 function stop() { clearInterval(timer); timer = null; }
 
 $('classsel').addEventListener('change', (e) => { classChoice = e.target.value; localStorage.setItem('dash_class', classChoice); render(); });
+const classArg = () => (classChoice === 'all' ? 'all' : Number(classChoice));
+const whereText = () => (classChoice === 'all' ? 'every class' : classLabel(Number(classChoice)));
+$('allowall').addEventListener('click', () => {
+  if (confirm('Turn Luanti time on for all of ' + whereText() + '?')) command({ cmd: 'allow_class', class: classArg() });
+});
+$('blockall').addEventListener('click', () => {
+  if (confirm('Turn Luanti time off for all of ' + whereText() + '? Students who are online will be removed.')) command({ cmd: 'block_class', class: classArg() });
+});
+$('showsel').addEventListener('change', render);
 $('pauseall').addEventListener('click', () => {
-  const where = classChoice === 'all' ? 'every class' : classLabel(Number(classChoice));
-  if (confirm('Pause ' + where + '? Students are held in place and cannot build.')) {
+  const where = whereText();
+  if (confirm('Pause the students online in ' + where + '? They are held in place and cannot build.')) {
     command({ cmd: 'pause_class', class: classChoice === 'all' ? 'all' : Number(classChoice) });
   }
 });

@@ -19,12 +19,16 @@ export function checkCommand(body) {
   switch (body.cmd) {
     case 'pause':
     case 'resume':
+    case 'allow':
+    case 'block':
     case 'hub':
     case 'kick':
       if (typeof body.name !== 'string' || !NAME.test(body.name)) return { error: 'bad name' };
       return { cmd: { cmd: body.cmd, name: body.name } };
     case 'pause_class':
-    case 'resume_class': {
+    case 'resume_class':
+    case 'allow_class':
+    case 'block_class': {
       const c = className(body.class);
       if (c === null) return { error: 'bad class' };
       return { cmd: { cmd: body.cmd, class: c } };

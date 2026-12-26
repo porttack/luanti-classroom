@@ -162,6 +162,7 @@ These all go in `data/main-config/minetest.conf` (or `data2/...`), and need a re
 | `classroom_lag_high`, `classroom_lag_ok`, `classroom_lag_min_players` | 0.4, 0.15, 4 | Seconds of lag that trip the watcher, seconds that count as recovered, and the fewest players online for it to act. |
 | `classroom_telemetry_interval` | 30 | Seconds between `TELEMETRY` lines in the server log (players, lag, step time, entities, memory). Names are never written. `0` turns it off. See [telemetry](/telemetry/). |
 | `classroom_dashboard_interval` | 2 | Seconds between writes of the teacher dashboard's state file (`<world>/dashboard/state.json`, which holds student names). `0` turns the dashboard off. See [dashboard](/dashboard/). |
+| `classroom_default_allowed` | true | Whether a student with no saved choice may join. The teacher dashboard ticks and unticks each student (Luanti time as an award). Set to `false` to start every student blocked. Staff always get in. |
 | `classroom_plots` | true | Set to `false` to switch plots off, for a world where students need to dig anywhere, such as a [survival world](/survival-world/). The roster, the lock and the other tools still work. |
 | `classroom_item_mode` | `allowlist` | `allowlist`: students can use only the allowed items. `blocklist`: everything works except the never-allowed list (for survival). `off`: no item rules. |
 | `classroom_allowed_items` | `group:building_block` | What counts as allowed in allowlist mode. Item names and `group:` entries, separated by commas. Add `group:deco_block` for decorations. |
