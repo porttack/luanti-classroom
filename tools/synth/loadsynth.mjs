@@ -94,6 +94,11 @@ if (pingMs) {
   const all = ready.flatMap(c => c.rtts || []).sort((x, y) => x - y), lost = ready.reduce((n, c) => n + (c.rttLost || 0), 0);
   const q = (p) => (all.length ? all[Math.min(all.length - 1, Math.floor(p * all.length))] : NaN);
   console.log(`chat round trip (/status, a small reply on channel 0), ${all.length} probes, ${lost} unanswered for 20 s: median ${q(.5)} ms  p90 ${q(.9)} ms  p99 ${q(.99)} ms  max ${q(1)} ms`);
+  const settled = ready.flatMap(c => (c.rtts || []).filter((_, i) => c.rttSince[i] >= 30000)).sort((x, y) => x - y);
+  const early = ready.flatMap(c => (c.rtts || []).filter((_, i) => c.rttSince[i] < 30000)).sort((x, y) => x - y);
+  const qq = (arr, p) => (arr.length ? arr[Math.min(arr.length - 1, Math.floor(p * arr.length))] : NaN);
+  console.log(`  first 30 s after ready: ${early.length} probes, median ${qq(early, .5)} ms  p90 ${qq(early, .9)} ms  p99 ${qq(early, .99)} ms  max ${qq(early, 1)} ms`);
+  console.log(`  after that:             ${settled.length} probes, median ${qq(settled, .5)} ms  p90 ${qq(settled, .9)} ms  p99 ${qq(settled, .99)} ms  max ${qq(settled, 1)} ms`);
   const chb = ready.reduce((t, c) => t.map((v, i) => v + ((c.stats.rxByChannel || [0, 0, 0])[i])), [0, 0, 0]);
   console.log(`bytes received by channel: 0 ${(chb[0] / 1048576).toFixed(1)} MB, 1 ${(chb[1] / 1048576).toFixed(1)} MB, 2 ${(chb[2] / 1048576).toFixed(1)} MB`);
 }

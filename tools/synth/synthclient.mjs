@@ -279,7 +279,7 @@ export class SynthClient extends EventEmitter {
       let o = 2; const rd = () => { const n = d.readUInt16BE(o); o += 2; let t = ""; for (let i = 0; i < n; i++) { t += String.fromCharCode(d.readUInt16BE(o)); o += 2; } return t; };
       const sender = rd(), text = rd();
       const clean = text.replace(/\u001b(\([^)]*\)|.)/g, "");
-      if (this.pingAt && clean.startsWith("# Server:")) { (this.rtts ||= []).push(Date.now() - this.pingAt); this.pingAt = 0; }
+      if (this.pingAt && clean.startsWith("# Server:")) { (this.rtts ||= []).push(Date.now() - this.pingAt); (this.rttSince ||= []).push(this.pingAt - this.pingStart); this.pingAt = 0; }
       (this.chatLog ||= []).push((sender ? sender + ": " : "") + clean);
     } catch {}
   }
@@ -306,6 +306,7 @@ export class SynthClient extends EventEmitter {
   }
   /** A latency probe: ask the server for its status (a small reply on channel 0) every intervalMs and time the answer. */
   startPing(intervalMs = 1000) {
+    this.pingStart = Date.now();
     this.pingTimer = setInterval(() => {
       if (this.state !== "playing") return;
       if (this.pingAt && Date.now() - this.pingAt < 20000) return; // still waiting for the last answer
