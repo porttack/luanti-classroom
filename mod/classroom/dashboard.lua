@@ -24,6 +24,9 @@
 --   {"id":"..","cmd":"block",    "name":"NAME"}    off: they cannot join, and are removed if online
 --   {"id":"..","cmd":"allow_class", "class":N}     N = 0..10, or "all": every roster student in it
 --   {"id":"..","cmd":"block_class", "class":N}
+--   {"id":"..","cmd":"block_offline_class", "class":N}   block the ones not online
+--
+--   "class" is "all", a number, or a list of numbers, for every command that takes one.
 --   {"id":"..","cmd":"hub",      "name":"NAME"}    send one student to the hub
 --   {"id":"..","cmd":"kick",     "name":"NAME"}
 --   {"id":"..","cmd":"say",      "text":"..."}     a line of chat to everyone, from the teacher
@@ -211,26 +214,46 @@ return function(C)
 		return player
 	end
 
-	local function each_in_class(class, fn)
+	-- Which classes a command means: "all", one number 0..10, or a list of them. Returns
+	-- "all" or a set { [n] = true }, or nil if it makes no sense.
+	local function class_arg(c)
+		if c == "all" then
+			return "all"
+		end
+		local function ok(n)
+			return type(n) == "number" and n % 1 == 0 and n >= 0 and n <= C.max_class
+		end
+		if ok(c) then
+			return { [c] = true }
+		end
+		if type(c) == "table" and #c > 0 and #c <= C.max_class + 1 then
+			local set = {}
+			for _, n in ipairs(c) do
+				if not ok(n) then
+					return nil
+				end
+				set[n] = true
+			end
+			return set
+		end
+		return nil
+	end
+
+	local function in_classes(sel, name)
+		return sel == "all" or sel[C.class_of(name)] == true
+	end
+
+	-- Students online in the chosen classes. Staff are never included.
+	local function each_in_class(sel, fn)
 		local n = 0
 		for _, player in ipairs(core.get_connected_players()) do
 			local name = player:get_player_name()
-			if not C.is_staff(name) and (class == "all" or C.class_of(name) == class) then
+			if not C.is_staff(name) and in_classes(sel, name) then
 				fn(player, name)
 				n = n + 1
 			end
 		end
 		return n
-	end
-
-	local function class_arg(c)
-		if c == "all" then
-			return "all"
-		end
-		if type(c) == "number" and c % 1 == 0 and c >= 0 and c <= C.max_class then
-			return c
-		end
-		return nil
 	end
 
 	local function set_paused(player, name, on)
@@ -266,7 +289,7 @@ return function(C)
 			local n = each_in_class(class, function(p, name) set_paused(p, name, false) end)
 			-- Also clear students who are paused but offline, in this class.
 			for name in pairs(C.state.paused) do
-				if not core.get_player_by_name(name) and (class == "all" or C.class_of(name) == class) then
+				if not core.get_player_by_name(name) and in_classes(class, name) then
 					C.state.paused[name] = nil
 				end
 			end
@@ -297,7 +320,7 @@ return function(C)
 			if class == nil then return false, "bad class" end
 			local n = 0
 			for _, name in ipairs(C.roster_names()) do
-				if (class == "all" or C.class_of(name) == class) and not C.is_staff(name) then
+				if in_classes(class, name) and not C.is_staff(name) then
 					choices[name] = true
 					n = n + 1
 				end
@@ -310,7 +333,7 @@ return function(C)
 			if class == nil then return false, "bad class" end
 			local n = 0
 			for _, name in ipairs(C.roster_names()) do
-				if (class == "all" or C.class_of(name) == class) and not C.is_staff(name) then
+				if in_classes(class, name) and not C.is_staff(name) then
 					choices[name] = false
 					C.state.paused[name] = nil
 					if core.get_player_by_name(name) then
@@ -321,6 +344,20 @@ return function(C)
 			end
 			save_choices()
 			return true, n .. " blocked"
+		end,
+		block_offline_class = function(cmd)
+			local class = class_arg(cmd.class)
+			if class == nil then return false, "bad class" end
+			local n = 0
+			for _, name in ipairs(C.roster_names()) do
+				if in_classes(class, name) and not C.is_staff(name) and not core.get_player_by_name(name) then
+					choices[name] = false
+					C.state.paused[name] = nil
+					n = n + 1
+				end
+			end
+			save_choices()
+			return true, n .. " offline blocked"
 		end,
 		hub = function(cmd)
 			local player, err = student(cmd.name)

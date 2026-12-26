@@ -11,13 +11,15 @@ test('commands: good ones pass, with only the fields they need', () => {
   assert.equal(checkCommand({ cmd: 'say', text: '  hello\u0007 there ' }).cmd.text, 'hello  there');
   assert.deepEqual(checkCommand({ cmd: 'allow', name: 'Test1' }).cmd, { cmd: 'allow', name: 'Test1' });
   assert.deepEqual(checkCommand({ cmd: 'block_class', class: 'all' }).cmd, { cmd: 'block_class', class: 'all' });
+  assert.deepEqual(checkCommand({ cmd: 'allow_class', class: [3, 1, 3] }).cmd, { cmd: 'allow_class', class: [1, 3] });
+  assert.deepEqual(checkCommand({ cmd: 'block_offline_class', class: [0] }).cmd, { cmd: 'block_offline_class', class: [0] });
 });
 
 test('commands: bad ones are refused', () => {
   for (const bad of [
     null, 'x', {}, { cmd: 'rm' }, { cmd: 'kick' }, { cmd: 'kick', name: 'a b' }, { cmd: 'kick', name: '../x' },
     { cmd: 'pause', name: 'x'.repeat(21) }, { cmd: 'pause_class', class: 11 }, { cmd: 'pause_class', class: '3' },
-    { cmd: 'pause_class', class: -1 }, { cmd: 'say', text: '   ' }, { cmd: 'say', text: 5 }, { cmd: 'block' }, { cmd: 'allow', name: 'a/b' }, { cmd: 'allow_class', class: 99 },
+    { cmd: 'pause_class', class: -1 }, { cmd: 'say', text: '   ' }, { cmd: 'say', text: 5 }, { cmd: 'block' }, { cmd: 'allow', name: 'a/b' }, { cmd: 'allow_class', class: 99 }, { cmd: 'allow_class', class: [] }, { cmd: 'allow_class', class: [1, 11] }, { cmd: 'allow_class', class: ['1'] },
   ]) assert.ok(checkCommand(bad).error, JSON.stringify(bad));
 });
 

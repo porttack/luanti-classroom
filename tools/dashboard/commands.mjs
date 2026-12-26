@@ -7,9 +7,15 @@
 const NAME = /^[A-Za-z0-9_-]{1,20}$/;
 const MAX_CLASS = 10;
 
+const isClass = (n) => Number.isInteger(n) && n >= 0 && n <= MAX_CLASS;
+
+// "all", one class number, or a list of them (without repeats).
 function className(c) {
   if (c === 'all') return 'all';
-  if (Number.isInteger(c) && c >= 0 && c <= MAX_CLASS) return c;
+  if (isClass(c)) return c;
+  if (Array.isArray(c) && c.length > 0 && c.length <= MAX_CLASS + 1 && c.every(isClass)) {
+    return [...new Set(c)].sort((a, b) => a - b);
+  }
   return null;
 }
 
@@ -28,7 +34,8 @@ export function checkCommand(body) {
     case 'pause_class':
     case 'resume_class':
     case 'allow_class':
-    case 'block_class': {
+    case 'block_class':
+    case 'block_offline_class': {
       const c = className(body.class);
       if (c === null) return { error: 'bad class' };
       return { cmd: { cmd: body.cmd, class: c } };

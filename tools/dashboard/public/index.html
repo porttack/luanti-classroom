@@ -14,6 +14,7 @@
   h1 .dot.stale { background: #d9534f; }
   h1 .count { margin-left: auto; font-weight: 400; color: #9aa5b0; font-size: 13px; }
   .row { display: flex; gap: 6px; margin-top: 6px; }
+  .row.all button { flex: 1; padding: 5px 4px; font-size: 13px; }
   select, input[type=text], input[type=password], button {
     font: inherit; color: inherit; background: #232a31; border: 1px solid #424c56; border-radius: 4px; padding: 5px 7px;
   }
@@ -23,26 +24,23 @@
   button.warn { border-color: #8a5a2b; }
   button.danger { border-color: #8a2b2b; }
   button.main { background: #3d78b8; border-color: #3d78b8; color: #fff; }
-  .all { display: flex; gap: 6px; }
-  .all button { flex: 1; }
   #list { list-style: none; margin: 0; padding: 0; }
-  #list li { padding: 6px 10px; border-bottom: 1px solid #262d34; }
+  #list li { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-bottom: 1px solid #262d34; min-height: 30px; }
   #list li.paused { background: #2b2420; }
-  .line1 { display: flex; align-items: center; gap: 7px; }
   #list li.blocked .name { text-decoration: line-through; color: #8d99a5; }
-  #list li.away { opacity: .75; }
-  .line1 label { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; cursor: pointer; }
-  .line1 .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .line1 .comp { color: #9aa5b0; font-size: 12px; }
-  .line2 { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 3px 0 0 24px; font-size: 12px; color: #9aa5b0; }
-  .chip { background: #262d34; border-radius: 9px; padding: 0 7px; }
-  .chip.idle { background: #4a3d1c; color: #f0d27a; }
-  .chip.slow { background: #4a2626; color: #f0a8a8; }
+  #list li.away .name { color: #9aa5b0; font-weight: 400; }
+  #list label { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; cursor: pointer; }
+  .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .comp { color: #8d99a5; font-size: 12px; flex: none; }
+  .status { flex: none; font-size: 12px; color: #9aa5b0; white-space: nowrap; }
+  .status.idle { color: #f0d27a; }
+  .status.slow { color: #f0a8a8; }
+  .status.paused { color: #f0a868; }
+  .acts { flex: none; display: flex; gap: 3px; }
   .tiny { padding: 1px 6px; font-size: 12px; }
-  .acts { margin-left: auto; display: flex; gap: 4px; }
+  .cls { padding: 1px 8px; font-size: 12px; border-radius: 10px; }
+  .cls.on { background: #3d78b8; border-color: #3d78b8; color: #fff; }
   h2 { margin: 0; padding: 8px 10px 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #8d99a5; font-weight: 600; }
-  #offline li { color: #8d99a5; font-size: 13px; padding: 3px 10px; border: 0; }
-  details summary { padding: 8px 10px; cursor: pointer; color: #8d99a5; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
   #toast { min-height: 18px; padding: 4px 10px; font-size: 12px; color: #9fd8a0; }
   #toast.bad { color: #f0a8a8; }
   #login { padding: 18px 12px; }
@@ -65,19 +63,16 @@
 <div id="app" hidden>
   <header>
     <h1><span class="dot" id="dot"></span><span id="title">Build Lab</span><span class="count" id="count"></span></h1>
-    <div class="row">
-      <select id="classsel" aria-label="Class"></select>
-    </div>
+    <div class="chips" id="chips" role="group" aria-label="Classes"></div>
     <div class="row all">
-      <button id="allowall" type="button" title="Turn Luanti time on for everyone shown in this class">Allow all</button>
-      <button id="blockall" class="warn" type="button" title="Turn it off for everyone in this class, and remove those online">Block all</button>
-    </div>
-    <div class="row all">
-      <button id="pauseall" type="button" title="Hold the students online in this class in place">Pause online</button>
-      <button id="resumeall" type="button">Resume online</button>
+      <button id="blockoff" type="button" title="Turn Luanti time off for the students in these classes who are not online">Uncheck offline</button>
+      <button id="blockall" class="warn" type="button" title="Turn it off for everyone in these classes. Students online are removed.">Uncheck all</button>
+      <button id="allowall" type="button" title="Turn it on for everyone in these classes">Check all</button>
     </div>
     <div class="row">
-      <select id="showsel" aria-label="Show"><option value="all">Show everyone</option><option value="online">Show online only</option><option value="blocked">Show blocked only</option></select>
+      <button id="pauseall" class="tiny" type="button" title="Hold the students online in these classes in place">Pause online</button>
+      <button id="resumeall" class="tiny" type="button">Resume online</button>
+      <select id="showsel" aria-label="Show" style="padding:1px 4px;font-size:12px"><option value="all">Everyone</option><option value="online">Online</option><option value="blocked">Blocked</option></select>
     </div>
     <form class="row" id="sayform">
       <input type="text" id="saytext" maxlength="200" placeholder="Message to everyone">
@@ -95,7 +90,13 @@ const $ = (id) => document.getElementById(id);
 const AREAS = { hub: 'hub', creative: 'creative', survival: 'survival', pvp: 'pvp', museum: 'museum', ocean: 'ocean', elsewhere: 'elsewhere' };
 let state = null;
 let timer = null;
-let classChoice = localStorage.getItem('dash_class') || 'all';
+// Which classes the buttons and the list use. Saved in the browser.
+let sel = { all: true, set: [] };
+try { const x = JSON.parse(localStorage.getItem('dash_classes') || ''); if (x && typeof x.all === 'boolean' && Array.isArray(x.set)) sel = x; } catch {}
+const saveSel = () => localStorage.setItem('dash_classes', JSON.stringify(sel));
+const inSel = (c) => sel.all || sel.set.includes(c);
+const classArg = () => (sel.all ? 'all' : [...sel.set].sort((a, b) => a - b));
+const whereText = () => (sel.all ? 'every class' : sel.set.length === 1 ? classLabel(sel.set[0]) : 'the chosen classes');
 
 async function api(path, body) {
   const opt = { headers: { 'X-Dashboard': '1' }, credentials: 'same-origin' };
@@ -120,7 +121,7 @@ function toast(text, bad) {
 }
 
 function classLabel(c) { return c === 0 ? 'No class' : 'Class ' + c; }
-function inClass(p) { return classChoice === 'all' || String(p.class) === classChoice; }
+function inClass(p) { return inSel(p.class); }
 
 function idleText(s) {
   if (s < 60) return null;
@@ -167,34 +168,43 @@ function render() {
   const online = state.players.filter((p) => !p.staff).map((p) => ({ ...p, online: true }));
   const rest = state.not_online.map((p) => ({ ...p, online: false, paused: false }));
   const everyone = [...online, ...rest];
-  const classes = new Set([0]);
-  for (const p of everyone) classes.add(p.class);
-  const sel = $('classsel');
-  const want = ['all', ...[...classes].sort((a, b) => a - b).map(String)];
-  if (sel.options.length !== want.length || [...sel.options].some((o, i) => o.value !== want[i])) {
-    sel.textContent = '';
-    for (const v of want) {
-      const o = document.createElement('option');
-      o.value = v; o.textContent = v === 'all' ? 'All classes' : classLabel(Number(v));
-      sel.appendChild(o);
+  const classes = [...new Set([0, ...everyone.map((p) => p.class)])].sort((a, b) => a - b);
+
+  // Class chips: All, then one per class. Several can be on at once.
+  const chips = $('chips');
+  const key = classes.join(',') + '|' + sel.all + '|' + sel.set.join(',');
+  if (chips.dataset.key !== key) {
+    chips.dataset.key = key;
+    chips.textContent = '';
+    const lbl = document.createElement('span'); lbl.className = 'lbl'; lbl.textContent = 'Classes'; chips.appendChild(lbl);
+    const mk = (text, on, click, title) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'cls' + (on ? ' on' : '');
+      b.textContent = text; b.title = title; b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.addEventListener('click', click); chips.appendChild(b);
+    };
+    mk('All', sel.all, () => { sel = { all: true, set: [] }; saveSel(); render(); }, 'Every class');
+    for (const c of classes) {
+      mk(c === 0 ? 'none' : String(c), !sel.all && sel.set.includes(c), () => {
+        const set = new Set(sel.all ? [] : sel.set);
+        if (set.has(c)) set.delete(c); else set.add(c);
+        sel = set.size ? { all: false, set: [...set] } : { all: true, set: [] };
+        saveSel(); render();
+      }, classLabel(c));
     }
   }
-  if (!want.includes(classChoice)) classChoice = 'all';
-  sel.value = classChoice;
 
   const mode = $('showsel').value;
-  let shown = everyone.filter(inClass);
-  const inThisClass = shown;
+  const inThese = everyone.filter(inClass);
+  let shown = inThese;
   if (mode === 'online') shown = shown.filter((p) => p.online);
   if (mode === 'blocked') shown = shown.filter((p) => !shownAllowed(p));
-  shown.sort((a, b) => a.class - b.class || (a.computer ?? 1e9) - (b.computer ?? 1e9) || a.name.localeCompare(b.name));
+  shown = [...shown].sort((a, b) => a.class - b.class || (a.computer ?? 1e9) - (b.computer ?? 1e9) || a.name.localeCompare(b.name));
 
-  const nOn = inThisClass.filter((p) => p.online).length;
-  const nAllowed = inThisClass.filter((p) => shownAllowed(p)).length;
-  const nPaused = inThisClass.filter((p) => p.paused).length;
-  $('count').textContent = nOn + ' online, ' + nAllowed + '/' + inThisClass.length + ' allowed' + (nPaused ? ', ' + nPaused + ' paused' : '');
-  $('msg').hidden = !state.stale && inThisClass.length > 0;
-  $('msg').textContent = state.stale ? 'No update for ' + state.age_s + ' s. The server may be stopped.' : (inThisClass.length ? '' : 'No students on the roster.');
+  const nOn = inThese.filter((p) => p.online).length;
+  const nAllowed = inThese.filter((p) => shownAllowed(p)).length;
+  const nPaused = inThese.filter((p) => p.paused).length;
+  $('count').textContent = nOn + ' on, ' + nAllowed + '/' + inThese.length + ' checked' + (nPaused ? ', ' + nPaused + ' paused' : '');
+  $('msg').hidden = !state.stale && inThese.length > 0;
+  $('msg').textContent = state.stale ? 'No update for ' + state.age_s + ' s. The server may be stopped.' : (inThese.length ? '' : 'No students on the roster.');
 
   const ul = $('list');
   const keepScroll = window.scrollY;
@@ -203,7 +213,6 @@ function render() {
     const allowed = shownAllowed(p);
     const li = document.createElement('li');
     li.className = (p.paused ? 'paused ' : '') + (!allowed ? 'blocked ' : '') + (!p.online ? 'away' : '');
-    const l1 = document.createElement('div'); l1.className = 'line1';
     const label = document.createElement('label');
     const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = allowed;
     cb.title = allowed ? 'Luanti time is on. Untick to turn it off.' : 'Luanti time is off. Tick to turn it on.';
@@ -211,32 +220,28 @@ function render() {
       pending.set(p.name, { allowed: cb.checked, until: Date.now() + 5000 });
       command({ cmd: cb.checked ? 'allow' : 'block', name: p.name });
     });
-    const name = document.createElement('span'); name.className = 'name'; name.textContent = p.name;
+    const name = document.createElement('span'); name.className = 'name'; name.textContent = p.name; name.title = p.name;
     label.append(cb, name);
     if (p.computer != null) { const c = document.createElement('span'); c.className = 'comp'; c.textContent = '#' + p.computer; label.appendChild(c); }
-    l1.appendChild(label);
+    li.appendChild(label);
+    // One short status: paused, idle, slow, or the area and ping. Nothing for a student who is not online.
     if (p.online) {
+      const st = document.createElement('span'); st.className = 'status';
+      const idle = idleText(p.idle_s);
+      if (p.paused) { st.textContent = 'paused'; st.classList.add('paused'); }
+      else if (idle) { st.textContent = idle; st.classList.add('idle'); }
+      else { st.textContent = (AREAS[p.area] || p.area) + (p.ping_ms != null ? ' ' + p.ping_ms + 'ms' : ''); if (p.ping_ms > 400) st.classList.add('slow'); }
+      st.title = (AREAS[p.area] || p.area) + (p.ping_ms != null ? ', ping ' + p.ping_ms + ' ms' : '') + (idle ? ', ' + idle : '');
+      li.appendChild(st);
       const acts = document.createElement('span'); acts.className = 'acts';
       const pz = document.createElement('button'); pz.type = 'button'; pz.className = 'tiny';
-      pz.textContent = p.paused ? 'Resume' : 'Pause'; pz.title = p.paused ? 'Let them move and build again' : 'Hold them in place and stop building';
+      pz.textContent = p.paused ? 'Go' : 'Pause'; pz.title = p.paused ? 'Let them move and build again' : 'Hold them in place and stop building';
       pz.addEventListener('click', () => command({ cmd: p.paused ? 'resume' : 'pause', name: p.name }));
       const hub = document.createElement('button'); hub.type = 'button'; hub.className = 'tiny'; hub.textContent = 'Hub'; hub.title = 'Send to the hub';
       hub.addEventListener('click', () => command({ cmd: 'hub', name: p.name }));
       acts.append(pz, hub);
-      l1.appendChild(acts);
+      li.appendChild(acts);
     }
-    li.appendChild(l1);
-    const l2 = document.createElement('div'); l2.className = 'line2';
-    if (p.online) {
-      l2.appendChild(chip(AREAS[p.area] || p.area));
-      if (p.ping_ms != null) l2.appendChild(chip(p.ping_ms + ' ms', p.ping_ms > 400 ? 'slow' : ''));
-      const idle = idleText(p.idle_s); if (idle) l2.appendChild(chip(idle, 'idle'));
-      if (p.paused) l2.appendChild(chip('paused'));
-    } else {
-      l2.appendChild(chip('not online'));
-    }
-    if (classChoice === 'all') l2.appendChild(chip(classLabel(p.class)));
-    li.appendChild(l2);
     ul.appendChild(li);
   }
   window.scrollTo(0, keepScroll);
@@ -253,23 +258,16 @@ async function refresh() {
 function start() { show('app'); refresh(); timer = setInterval(refresh, 2000); }
 function stop() { clearInterval(timer); timer = null; }
 
-$('classsel').addEventListener('change', (e) => { classChoice = e.target.value; localStorage.setItem('dash_class', classChoice); render(); });
-const classArg = () => (classChoice === 'all' ? 'all' : Number(classChoice));
-const whereText = () => (classChoice === 'all' ? 'every class' : classLabel(Number(classChoice)));
-$('allowall').addEventListener('click', () => {
-  if (confirm('Turn Luanti time on for all of ' + whereText() + '?')) command({ cmd: 'allow_class', class: classArg() });
-});
+$('showsel').addEventListener('change', render);
+$('allowall').addEventListener('click', () => command({ cmd: 'allow_class', class: classArg() }));
+$('blockoff').addEventListener('click', () => command({ cmd: 'block_offline_class', class: classArg() }));
 $('blockall').addEventListener('click', () => {
   if (confirm('Turn Luanti time off for all of ' + whereText() + '? Students who are online will be removed.')) command({ cmd: 'block_class', class: classArg() });
 });
-$('showsel').addEventListener('change', render);
 $('pauseall').addEventListener('click', () => {
-  const where = whereText();
-  if (confirm('Pause the students online in ' + where + '? They are held in place and cannot build.')) {
-    command({ cmd: 'pause_class', class: classChoice === 'all' ? 'all' : Number(classChoice) });
-  }
+  if (confirm('Pause the students online in ' + whereText() + '? They are held in place and cannot build.')) command({ cmd: 'pause_class', class: classArg() });
 });
-$('resumeall').addEventListener('click', () => command({ cmd: 'resume_class', class: classChoice === 'all' ? 'all' : Number(classChoice) }));
+$('resumeall').addEventListener('click', () => command({ cmd: 'resume_class', class: classArg() }));
 $('sayform').addEventListener('submit', (e) => {
   e.preventDefault();
   const t = $('saytext').value.trim();

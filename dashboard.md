@@ -15,10 +15,10 @@ A narrow page for the teacher: who is online, which class and area they are in, 
 ## What it shows and does
 
 - Every student online, with computer number, area (hub, creative, survival and so on), ping and how long since they moved. Students on the roster who are not online are listed under "Not online".
-- A class chooser. Class numbers come from the roster (`c1`, `c2` and so on).
-- **Luanti time.** Every student on the roster has a checkbox, whether online or not. Ticked means they may use Luanti. Unticked means they are turned away at the door with a plain message ("Luanti time is not turned on for you right now. Ask your teacher."), and removed if they are online. The choice is saved with the world and survives a restart. This is how Luanti can be an award.
-- Allow all and Block all for the chosen class, or for every class. A filter shows everyone, only students online, or only students who are blocked.
-- **Pause.** A separate hold for students who are online. Pause holds a student in place and stops them placing or digging, with a banner that says why. It is the same hold as `/pause`, and it ends when you resume or the server restarts. Pause online and Resume online do it for a whole class.
+- - **Luanti time.** Every student on the roster has a checkbox, whether online or not. Ticked means they may use Luanti. Unticked means they are turned away at the door with a plain message ("Luanti time is not turned on for you right now. Ask your teacher."), and removed if they are online. The choice is saved with the world and survives a restart. This is how Luanti can be an award.
+- One line per student. Class buttons choose which classes the list and the buttons use; several can be on at once, and All is the default.
+- Three buttons, all limited to the chosen classes: Uncheck offline (turns Luanti time off for students who are not online), Uncheck all (off for everyone, and students online are removed, after a confirmation), and Check all. A filter shows everyone, only students online, or only students who are blocked.
+- **Pause.** A separate hold for students who are online. Pause holds a student in place and stops them placing or digging, with a banner that says why. It is the same hold as `/pause`, and it ends when you resume or the server restarts. Pause online and Resume online do it for the chosen classes.
 - A Hub button for one student, and a box to send a line of chat to everyone. (Removing a student is Block.)
 
 Teachers (anyone with the `server` privilege) are never blocked, paused, sent or kicked.
@@ -27,7 +27,7 @@ Teachers (anyone with the `server` privilege) are never blocked, paused, sent or
 
 A Luanti mod cannot open a port. The `classroom` mod (`dashboard.lua`) writes `<world>/dashboard/state.json` every two seconds and reads commands from `<world>/dashboard/commands.jsonl`. The dashboard program (`tools/dashboard/server.mjs`) serves the page, checks the teacher password, and passes commands along. It never touches the game connection, so the browser proxy is not involved.
 
-The mod accepts only a fixed list of commands: allow and block (one student or a class), pause and resume (one student or a class), hub, kick and say. The allow and block choices are saved in `<world>/dashboard/allowed.json`. A student with no saved choice gets `classroom_default_allowed` (true unless you set it to false in `minetest.conf`).
+The mod accepts only a fixed list of commands: allow and block (one student, or the chosen classes, or only those not online), pause and resume (one student or a class), hub, kick and say. The allow and block choices are saved in `<world>/dashboard/allowed.json`. A student with no saved choice gets `classroom_default_allowed` (true unless you set it to false in `minetest.conf`).
 
 The program has to run on the same computer as the server, since it reads the world folder.
 
