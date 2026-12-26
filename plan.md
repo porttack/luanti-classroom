@@ -5,10 +5,11 @@ permalink: /plan/
 ---
 
 <!-- DRAFT NOTES (delete before publishing)
+2026-12-26: the unit list, "showing off," the session shape, the pilot, the Lua unit and the short format moved to /lessons/ unchanged. The old Appendix D is now Appendix B; the old B and C went with the lessons.
 This is the long plan that used to be the blog post. The blog post is now a short summary for administrators and the public, and links here. Both carry the standards widget.
-- ADDITIONS that are not from the PDFs, flagged per CLAUDE.md: the whole "Try it this week" section (50-minute pilot, my timings and the describer-sits-beside-the-builder
+- ADDITIONS that are not from the PDFs, flagged per CLAUDE.md: the "Try it this week" pilot (now in lessons/specification.md) (50-minute pilot, my timings and the describer-sits-beside-the-builder
   rule), the debrief questions, the "why this works" paragraph on referential communication tasks, the reflection prompts, and the "what to watch for in a pilot" list.
-- Technical claims (Docker image tag, mod names, minetest.conf keys, menu labels) were checked on the real 5.15.0 server image where the supporting pages say so. Some Appendix A
+- Technical claims (Docker image tag, mod names, minetest.conf keys, menu labels) were checked on the real 5.15.0 server image where the supporting pages say so. Some Appendix A (the technical setup)
   details here (the single-config snippet, the test table) are older than the setup page; the setup page is the one to follow.
 - Standards: the widget at the bottom replaces the appendices in the PDFs. Carrier is learn/_standards/carriers/egaming-build-lab.json (source egaming_build_lab).
 - Privacy/compliance section is condensed from the PDF and keeps its "not legal advice" caveat. No new legal claims were added.
@@ -107,65 +108,18 @@ California defines the relationship skills competency as establishing, maintaini
 
 ## The twenty units
 
-Written as units, not fixed-length sessions, so they map onto whichever time format you pick. Rosters change at every unit boundary.
+Five phases, with a new roster at each boundary. The unit-by-unit lessons are on their own pages.
 
-**Units 1 to 3: Getting in** (Roster 1: pairs)
+| Phase | Units | Roster |
+|---|---|---|
+| [Getting in](/lessons/getting-in/) | 1 to 3 | Pairs |
+| [Specification](/lessons/specification/) | 4 to 7 | New partner each time |
+| [Teams, roles, critique](/lessons/teams/) | 8 to 11 | Teams of four, competitive |
+| [Instructing the world](/lessons/instructing/) | 12 to 16 | Coding pairs drawn from rival teams |
+| [Capstone](/lessons/capstone/) | 17 to 20 | Merged rivals |
 
-1. Norms first, game second. Off the machines: the four norms, what counts as griefing, teams, the worksheet routine, World Ops auditions. Then single-player, just learning to move.
-2. Your own plot. First server session, on a numbered plot that belongs to one student. Build something that tells us one true thing about you. Every student asks a World Op at least one question and writes it down.
-3. Working next door. Adjacent plots, visible but separate. Closing ritual: name one specific thing your neighbor did well.
+How a session runs and how students show their work are on the [lessons page](/lessons/). A [fifty-minute pilot](/lessons/specification/#pilot-units-4-and-5-in-fifty-minutes) of units 4 and 5 is the cheapest way to find out whether this works.
 
-**Units 4 to 7: Specification** (Roster 2: new partner each time)
-
-4. Blind Build, round one. One partner holds a reference image, the other builds it unseen, no questions allowed. The results are a disaster, which is the point.
-5. Blind Build, round two. Swap roles, new image, questions permitted. The debrief is the lesson: why was round two better?
-6. Exhibition one. Reference image displayed beside the reproduction. The gap is the evidence. First Museum District inductions.
-7. Written spec handoff. Teams write a build spec on paper, trade with another team, and build what they receive. Nobody talks. It's the closest thing all semester to what writing code feels like.
-
-**Units 8 to 11: Teams, roles, critique** (Roster 3: teams of four, competitive)
-
-8. Constraint build. Rotating roles (Architect, Quartermaster, Timekeeper, Presenter) and one hard constraint, like three block types only. Constraints force conversation in a way open prompts don't.
-9. Critique rounds. Teams rotate past each other's plots leaving written feedback with posted sentence starters. The skill is naming something specific instead of "cool" or "bad."
-10. Consensus under a clock. The team commits to one direction and logs the disagreement and how they settled it. The log is the assessment, not the build.
-11. Revision, then exhibition two. Revise against unit 9's notes, pointing to which note drove which change. Then a judged gallery.
-
-**Units 12 to 16: Instructing the world** (Roster 4: coding pairs drawn from rival teams)
-
-12. Flex. Held for a break, an assembly, or the week something runs long.
-13. Commands instead of hands. WorldEdit, a real command language with no syntax errors to fight yet. Driver and navigator pairs, with a mandatory swap every eight minutes, because the swap is the skill and the code is the excuse.
-14. Composing commands. Write a sequence on paper, then run it. A callback to unit 7, with a machine as a far less forgiving reader.
-15. The seeded bug. First real Lua. Everyone gets the same starter script with the same deliberate bug, so failure is nobody's fault and the pair has to debug together.
-16. Explain it, then exhibition three. Each pair explains a working device to another pair, who must modify it. Ends with live demos.
-
-**Units 17 to 20: Capstone** (Roster 5: merged rivals)
-
-17. Planning only. Challenge and rubric revealed, and teams plan entirely on paper. Nobody builds. Unpopular and non-negotiable.
-18. Build day one. Teams find out which parts of the plan were fiction. The Timekeeper's halfway check is the first time that role has consequences.
-19. Build day two and rehearsal. Every member speaks for at least thirty seconds. Rehearsal isn't optional, and it's where quiet kids get scaffolded instead of skipped.
-20. Showcase. An invited audience (admin, families, another grade) walks the world and the museum and judges against the published rubric. Ends with the final reflection and the count of how many people you've been on a team with.
-
-### Showing off, designed
-
-Kids want an audience, and an unstructured gallery walk teaches nothing, so each of these carries a written task.
-
-- **Closing gallery, every session.** Everyone writes one specific observation about another team's build. A named choice, not "cool."
-- **Spotlight, every session, about five minutes.** One team, the projector, three minutes.
-- **Museum District, continuous.** A permanent protected area preserving the strongest builds with the team's name. It costs nothing and it makes the semester visibly cumulative.
-- **Exhibitions, four times.** A whole session as a judged gallery, plus a physical photo wall.
-
-### What a session looks like in the long format
-
-| Min | |
-|---|---|
-| 10 | Worksheet: objective, warm-up question |
-| 5 | Today's challenge, demonstrated |
-| 5 | Spotlight: one team presents last week's build |
-| 10 | Teams plan on paper. Machines off |
-| 40 | Build, visible countdown, adults circulating |
-| 15 | Closing gallery, one written observation each |
-| 10 | Reflection, collected at the door |
-
-The ten minutes of paper planning before anyone logs in is the most important part and the hardest to protect.
 
 ## The sandbox world
 
@@ -204,52 +158,6 @@ The risk isn't the software. It's middle schoolers finding a place to be unkind 
 Not legal advice. Confirm with the district's records officer before relying on any of this.
 
 Self-hosting removes most of the analysis rather than passing it along. There's no vendor, so there's nothing to review and no Data Privacy Agreement to sign. The software is open source and transmits nothing off the local network. FERPA applies normally: worksheets, grades and any logs about identified students are education records under district control. Self-hosting also means the district owns the breach risk, which is the real argument for keeping identifiable information out of the system. Usernames are first name plus last initial or a pseudonym. No emails, no student ID numbers. Logs and the world database stay on district hardware and get wiped at semester's end.
-
-## Try it this week
-
-There is a printable [Day 1 teacher run sheet](/day-1/) for a 110-minute first session with a full class, linked at the top of this post. The rest of this section is the smaller version.
-
-You don't need the twenty units or the server rack to find out whether this works. A single session covering units 4 and 5 tests the core idea in about fifty minutes, on one machine you already have.
-
-**Setup (an hour the day before, no purchase):**
-
-1. Install Luanti on your Mac and on the student Macs (`brew install --cask luanti`, or the installer from luanti.org). Every machine must run the same version. A client that's newer than the server will lock a student out.
-2. In the Content tab, install VoxeLibre. Create a world with the flat map generator, creative mode on, damage off, PvP off.
-3. Host it from the menu on your machine, not public. Write down your LAN IP and the port (30000 by default). Students join with the Join Game tab.
-4. Make accounts or just have students pick the name from a list on the board: first name and last initial. Set a password rule that fits your room.
-5. Pick six reference images that are easy to describe in blocks: a house with a chimney, a pyramid with a door, a bridge with two arches, a tower with a flag. Print them or put them on slides.
-6. Space the build sites far apart on the flat world so nobody wanders into anyone else's. This is your stand-in for protected plots until you install the areas mod.
-
-**Session plan:**
-
-| Min | |
-|---|---|
-| 0 to 8 | The four norms, said out loud. Assign pairs. Ask students to log in |
-| 8 to 10 | Rules for round one: the describer holds the image, the builder never sees it, no questions |
-| 10 to 18 | Round one |
-| 18 to 22 | Quick look at the results next to the images. Don't say anything yet. Let them laugh |
-| 22 to 32 | Round two: swap roles, new image, questions allowed |
-| 32 to 42 | Debrief, off the machines |
-| 42 to 50 | Each student writes one specific thing their partner did well and one thing they'd do differently as describer |
-
-The describer sits beside the builder and can watch the screen, but can't point or touch the mouse. That's my call, and it's one to test.
-
-**Debrief questions:**
-
-- What did round two have that round one didn't?
-- What was the best question anyone asked? What made it good?
-- What did the describer say that the builder couldn't act on? What would have worked?
-- Where did you assume the other person saw what you saw?
-
-**What to watch for in a pilot:**
-
-- Whether quiet students ask questions in round two, or just wait.
-- Whether any pair slides into skill commentary ("you're so bad at this") in spite of the norm.
-- How long login and spawn actually take. My estimate is five minutes, and it may be wrong.
-- Whether the debrief gets to the point or turns into who built the best house.
-- Whether anyone wants to keep playing after the bell, and whether that tells you anything about engagement or only about novelty.
-
-The task isn't new, and that helps. It's the classic referential communication exercise, the same family as the "write exact instructions for making a sandwich" lesson every CS teacher has run. It works because the failure is the evidence. Nobody needs to be told that vague instructions fail when they've watched their own fail in front of a partner. The game makes it a task they want to get right.
 
 ## What I'm not sure about
 
@@ -353,81 +261,7 @@ Backups: lab nightly, kept 30 days, plus before each unit boundary. Sandbox week
 
 **If the server dies mid-session.** Every session has a paper-planning phase that works with the computers off. On a dead-server day, run planning and critique on paper and build the following week, announced as the plan, not a disaster.
 
-## Appendix B: The Lua unit
-
-The middle school version is four sessions inside a game. The high school version is a real software project. Both need only Lua, a text editor and a server students can break. No compiler, no Gradle, no SDK. A mod is a folder with a `.lua` file in it, and deploying is restarting the server. That's the strongest argument for Luanti over Java modding as a teaching platform: the same concepts without the setup attrition that kills a Java mod unit in week two.
-
-### Middle school: the Mesecons Luacontroller
-
-Mesecons is Luanti's redstone equivalent, and VoxeLibre already has a version of it for buttons, pressure plates, doors, pistons and note blocks. The Luacontroller, a placeable block you program in Lua through an in-game window, is a separate module you add. It has `pin` (inputs), `port` (outputs), `event`, `mem` and `interrupt`, and it runs in a sandbox with limits on execution time and memory. It has four ports (A, B, C, D), an event model and a small persistent memory table, and it's sandboxed so a student can't crash the server with it. It's event-driven rather than top-to-bottom, which is closer to how most real code behaves. Feedback is physical, since a lamp lights or it doesn't. And the programs are three to eight lines, so a sixth grader can find a bug.
-
-Before any Lua, two sessions of WorldEdit as a command language (`//pos1`, `//pos2`, `//set stone`, `//sphere 8 glass`, `//copy`, `//paste`). It has arguments, coordinates and composition, with no syntax errors yet. Grant WorldEdit only inside team plots.
-
-Four sessions:
-
-1. **Turn something on.** `port.a = true`. Wire a lamp to port A and watch it light.
-2. **Respond to something.** Wire a button to port B.
-   ```lua
-   if event.type == "on" then port.a = true end
-   if event.type == "off" then port.a = false end
-   ```
-3. **Do something on your own.** A blinking light, using `interrupt(2)` and `port.a = not port.a`. The first program that never stops.
-4. **Remember something.** A door that opens on the third press.
-   ```lua
-   if event.type == "on" then
-     mem.count = (mem.count or 0) + 1
-     port.a = mem.count >= 3
-   end
-   ```
-
-Each pair builds one working device (a gate, a lock, a light show) and explains it to another pair who must modify it. The explanation is the assessment. Seed the same deliberate bug in a shared starter script, so when it fails it's nobody's fault. It's the cheapest way I know to teach debugging without it getting personal.
-
-Expect these failures, and put them on the board before session 3: `port.A` for `port.a`, `=` where `==` belongs, a missing `end`, and expecting `mem` to survive a server restart. In a short block, cut sessions 1 and 3 and keep 2 and 4. Events and persistent state are the two ideas worth having.
-
-### High school: real Luanti mods
-
-Server-side Lua against the actual mod API, under version control, deployed to a dev server on port 30002. A mod is a directory: `mod.conf`, `init.lua`, `textures/`, a README and a LICENSE. An eight to twelve session arc:
-
-1. Change one thing in an existing mod and restart.
-2. Register a node with your own 16x16 texture (a natural hand-off to a graphic arts class).
-3. Craft recipes and tables.
-4. Behavior over time with ABMs or node timers.
-5. Player events.
-6. Chat commands and privileges, which is where security thinking starts.
-7. Split the mod into multiple files.
-8. Code review round, against a posted checklist.
-9. Test cases, then another team tries to break it.
-10. Publish: choose a license, write the README, credit anything borrowed.
-11 to 12. Demo day on a shared server, played by the middle school class. Better audience than a teacher.
-
-Rotate roles at each milestone: Maintainer, API, Behavior, QA and docs. Git is the collaborative tool, and merge conflicts are a soft-skills lesson in a technical costume. Never deploy to the world the younger class uses without a review. That gatekeeping is the lesson about shipping to real users.
-
-A capable student can also own the server: Docker, version pinning, backups, an incident when it goes down mid-class. Pair that with a moderation policy they draft themselves, covering what counts as griefing, the consequences and how appeals work. It will be better than one I'd write for them.
-
-## Appendix C: The 15 to 30 minute format
-
-Too short for the twenty-unit arc, not too short to be worth doing. Every session is a self-contained challenge with one constraint and a clear finish. Skip the paper plan, the spotlight and the worksheet. At fifteen minutes, collecting a reflection costs more than it returns. You do need a persistent world, pre-assigned numbered plots and clients already open.
-
-Challenge bank (run one per session, repeat the ones that land):
-
-1. Speed build a lighthouse, bridge or shop in ten minutes.
-2. Three block types only.
-3. Copy that: study a structure for 60 seconds, then rebuild it from memory.
-4. Blind build lite: eight minutes, one partner describes, no questions.
-5. Command golf: build a shape in the fewest WorldEdit commands.
-6. Constraint roulette: draw a card (no right angles, must float, fits in 5x5x5, one color).
-7. Fix it: improve a deliberately ugly structure, then say what you changed and why.
-8. Two-block trade: build only with materials a classmate gives you. The best SEL value per minute here.
-9. Scale it: build the same object at 1x and 3x.
-10. Guess what I built: communicate through form alone.
-11. Make a lamp blink with one Luacontroller.
-12. Museum bid: build something you'd nominate for the Museum District, with a peer vote next time.
-
-Challenges 6 through 10 need no knowledge beyond placing blocks, so they work in week one. The Museum District keeps this cumulative without an arc: one induction per session, chosen by a show of hands in the last minute.
-
-This format won't deliver the collaboration standards. Teams with assigned roles and a project timeline need more than twenty minutes. It does deliver communication, critique, observation and negotiation, and it works as a pilot for the longer version.
-
-## Appendix D: Why not Minecraft Education
+## Appendix B: Why not Minecraft Education
 
 I'd give up a lot. It has a large, good lesson library, an official esports playbook with rubrics, and instant recognition from every kid in the building. I'm not using it anyway:
 
