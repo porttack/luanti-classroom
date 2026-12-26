@@ -12,7 +12,7 @@ import fs from "node:fs";
 const a = process.argv.slice(2);
 const opt = (k, d) => { const i = a.indexOf("--" + k); return i < 0 ? d : (a[i + 1] ?? true); };
 const first = +opt("first", 11), count = +opt("count", 10), stagger = +opt("stagger", 300), hold = +opt("hold", 30) * 1000, active = +opt("active", 45) * 1000;
-const media = a.includes("--media"), viaWs = a.includes("--ws"), port = +opt("port", 30040), LOG = opt("server-log"), out = opt("out");
+const media = a.includes("--media"), ws3 = a.includes("--ws3"), viaWs = a.includes("--ws") || ws3, pingMs = +opt("ping", 0), port = +opt("port", 30040), LOG = opt("server-log"), out = opt("out");
 const sleep = (ms) => new Promise(r => setTimeout(r, ms));
 const t0 = Date.now(), T = () => ((Date.now() - t0) / 1000).toFixed(0).padStart(4) + "s";
 const sh = (c) => { try { return execSync(c, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim(); } catch { return ""; } };
@@ -31,13 +31,14 @@ const sampler = setInterval(() => {
 let loopLagMax = 0, loopLagSum = 0, loopLagN = 0, lastTick = Date.now();
 setInterval(() => { const now = Date.now(), late = now - lastTick - 50; lastTick = now; if (late > loopLagMax) loopLagMax = late; loopLagSum += Math.max(0, late); loopLagN++; }, 50);
 const clients = [];
-console.log(`${T()} ${count} clients Sy${String(first).padStart(3, "0")}..Sy${String(first + count - 1).padStart(3, "0")}  stagger ${stagger}ms  media=${media}  transport=${viaWs ? "proxy" : "udp"}  server pid ${serverPid}`);
+console.log(`${T()} ${count} clients Sy${String(first).padStart(3, "0")}..Sy${String(first + count - 1).padStart(3, "0")}  stagger ${stagger}ms  media=${media}  transport=${ws3 ? "proxy, 3 connections" : viaWs ? "proxy, 1 connection" : "udp"}  server pid ${serverPid}`);
 let closedEarly = 0;
 for (let i = 0; i < count; i++) {
   const name = "Sy" + String(first + i).padStart(3, "0");
-  const c = new SynthClient({ name, password: "pw-" + name, port, media, walk: 0, transport: viaWs ? "ws" : "udp", proxyUrl: opt("ws"), dialPort: +opt("dial", 30000) });
+  const c = new SynthClient({ name, password: "pw-" + name, port, media, walk: 0, transport: ws3 ? "ws3" : viaWs ? "ws" : "udp", proxyUrl: opt("ws") || opt("ws3"), dialPort: +opt("dial", 30000) });
   c.on("close", (why) => { if (!["test over", "done"].includes(why)) { closedEarly++; console.log(`${T()} ${name} closed early: ${why}`); } });
   clients.push(c);
+  if (pingMs) c.on("ready", () => c.startPing(pingMs));
   c.connect().catch((e) => { c.fail("connect: " + e.message); });
   if (stagger) await sleep(stagger);
 }
@@ -79,12 +80,23 @@ const stillUp = clients.filter(c => c.state === "playing").length;
 const holdFrom = readyT.length ? Math.max(...ready.map(c => (c.t.ready - t0) / 1000)) : 0;
 const chatCount = {}; for (const c of ready) for (const m of c.chatLog || []) chatCount[m.slice(0, 90)] = (chatCount[m.slice(0, 90)] || 0) + 1;
 console.log("chat messages received, by text:"); for (const [m, n] of Object.entries(chatCount).sort((x, y) => y[1] - x[1]).slice(0, 8)) console.log(`  ${String(n).padStart(4)} x ${m}`);
+{ const byCmd = {}; for (const c of ready) for (const [k, v] of Object.entries(c.stats.byCmd)) { const e = (byCmd[k] ||= { n: 0, bytes: 0 }); e.n += v.n; e.bytes += v.bytes; }
+  const total = Object.values(byCmd).reduce((t, e) => t + e.bytes, 0);
+  const NAMES = { "0x20": "map block", "0x32": "mob and player updates", "0x47": "particle spawner added", "0x53": "particle spawner deleted", "0x54": "cloud settings", "0x38": "media files", "0x3a": "node definitions", "0x3c": "media list", "0x2f": "chat", "0x34": "move player", "0x31": "mobs added or removed", "0x4a": "HUD removed", "0x4f": "sky", "0x42": "inventory form", "0x43": "detached inventory", "0x27": "inventory", "0x56": "player list" };
+  console.log("most bytes, by kind of message: " + Object.entries(byCmd).sort((x, y) => y[1].bytes - x[1].bytes).slice(0, 6).map(([k, e]) => `${NAMES[k] || k} ${(e.bytes / 1048576).toFixed(1)} MB (${(100 * e.bytes / total).toFixed(0)}%)`).join(", ")); }
 const mv = {}; for (const c of ready) { const n = c.stats.byCmd["0x34"]?.n || 0; mv[n] = (mv[n] || 0) + 1; }
 const held0 = ready.filter(c => c.ch[0].held.size > 0).length, held2 = ready.filter(c => c.ch[2].held.size > 0).length;
 for (const tr of traces) console.log(`trace ${tr.c.name} after /spot (${tr.rows.length} payloads): ` + tr.rows.filter(r => / cmd 0x(34|5d|2f) /.test(r)).slice(0, 8).join(" | "));
 for (const ch of [0, 1, 2]) { const t = ready.reduce((x, c) => { const r = c.rel[ch]; for (const k of Object.keys(r)) x[k] = k === "ahead" ? Math.max(x[k] || 0, r[k]) : (x[k] || 0) + r[k]; return x; }, {}); console.log(`reliable channel ${ch}: received ${t.recv}, delivered in order ${t.delivered}, repeats ${t.dup}, arrived early/held ${t.held} (furthest ahead ${t.ahead})`); }
 const many = ready.filter(c => (c.moves || 0) > 8).slice(0, 2);
 for (const c of many) { const L = c.moveLog || []; console.log(`${c.name} had ${c.moves} server moves; positions (ms since start, x y z): ` + [...L.slice(2, 6), ...L.slice(-4)].map(r => `${r[0]}ms ${r[1]},${r[2]},${r[3]} ${r[4]}`).join(" | ")); }
+if (pingMs) {
+  const all = ready.flatMap(c => c.rtts || []).sort((x, y) => x - y), lost = ready.reduce((n, c) => n + (c.rttLost || 0), 0);
+  const q = (p) => (all.length ? all[Math.min(all.length - 1, Math.floor(p * all.length))] : NaN);
+  console.log(`chat round trip (/status, a small reply on channel 0), ${all.length} probes, ${lost} unanswered for 20 s: median ${q(.5)} ms  p90 ${q(.9)} ms  p99 ${q(.99)} ms  max ${q(1)} ms`);
+  const chb = ready.reduce((t, c) => t.map((v, i) => v + ((c.stats.rxByChannel || [0, 0, 0])[i])), [0, 0, 0]);
+  console.log(`bytes received by channel: 0 ${(chb[0] / 1048576).toFixed(1)} MB, 1 ${(chb[1] / 1048576).toFixed(1)} MB, 2 ${(chb[2] / 1048576).toFixed(1)} MB`);
+}
 console.log("\n===== RESULT =====");
 console.log(`diagnostics: MOVE_PLAYER packets received per client ${JSON.stringify(mv)} (5 expected: 3 at join, /spot, /hub); clients with reliable packets stuck behind a missing one: channel 0 ${held0}, channel 2 ${held2}`);
 console.log(`clients ${count}: in the game ${ready.length}, still connected at the end ${stillUp}, closed early ${closedEarly}`);

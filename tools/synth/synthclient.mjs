@@ -98,9 +98,23 @@ export class SynthClient extends EventEmitter {
       this.sock.on("error", (e) => this.fail("udp error: " + e.message));
       await new Promise((res, rej) => { this.sock.once("error", rej); this.sock.connect(this.port, this.host, res); });
       this.rawSend = (buf) => { try { this.sock.send(buf); } catch {} };
+    } else if (this.transport === "ws3") {
+      // through lwproxy with three WebSockets, one for each Luanti channel, joined into one player by a token.
+      // Each datagram goes out on the connection for its channel (the byte at offset 6 of the header).
+      this.token = crypto.randomBytes(12).toString("hex");
+      const url = this.proxyUrl + (this.proxyUrl.includes("?") ? "&" : "?") + "s=" + this.token; // lets a link emulator tell the three apart
+      this.wss = await Promise.all([0, 1, 2].map(async (ch) => {
+        const ws = new WebSocket(url); ws.binaryType = "arraybuffer";
+        await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error("websocket error")); });
+        await new Promise((res, rej) => { ws.onmessage = (e) => (e.data === "DIALCH OK" ? res() : rej(new Error("DIALCH: " + e.data))); ws.send(`DIALCH ${this.dialPort} ${this.token} ${ch}`); });
+        ws.onmessage = (e) => { if (typeof e.data !== "string") this.onDatagram(Buffer.from(e.data)); };
+        ws.onclose = () => this.close(`websocket ${ch} closed`);
+        return ws;
+      }));
+      this.rawSend = (buf) => { try { this.wss[buf.length > 6 && buf[6] < 3 ? buf[6] : 0].send(buf); } catch {} };
     } else {
       // through lwproxy: a WebSocket, then DIAL <port>, after which every binary message is a datagram
-      this.ws = new WebSocket(this.proxyUrl);
+      this.ws = new WebSocket(this.proxyUrl + (this.proxyUrl.includes("?") ? "&" : "?") + "s=" + crypto.randomBytes(12).toString("hex"));
       this.ws.binaryType = "arraybuffer";
       await new Promise((res, rej) => { this.ws.onopen = res; this.ws.onerror = () => rej(new Error("websocket error")); });
       await new Promise((res, rej) => {
@@ -121,10 +135,10 @@ export class SynthClient extends EventEmitter {
     if (this.state === "closed") return;
     const wasUp = this.peerId !== 0;
     this.state = "closed"; this.closeReason = why;
-    clearInterval(this.timer); clearInterval(this.initTimer);
+    clearInterval(this.timer); clearInterval(this.initTimer); clearInterval(this.pingTimer);
     // tell the server we are leaving, as a real client does, so it does not keep us as a ghost until it times out
     if (wasUp && why !== "server disconnected us") { try { this.rawSend(Buffer.concat([this.hdr(0), Buffer.from([T_CONTROL, C_DISCO])])); } catch {} }
-    setTimeout(() => { try { this.sock?.close(); } catch {} try { this.ws?.close(); } catch {} }, 300);
+    setTimeout(() => { try { this.sock?.close(); } catch {} try { this.ws?.close(); } catch {} try { for (const w of this.wss || []) w.close(); } catch {} }, 300);
     this.emit("close", why);
   }
   fail(why) { this.error = why; this.close(why); }
@@ -152,6 +166,7 @@ export class SynthClient extends EventEmitter {
     this.stats.rx++; this.stats.rxBytes += buf.length;
     if (buf.length < 8 || buf.readUInt32BE(0) !== PROTOCOL_ID) return;
     const channel = buf.readUInt8(6);
+    (this.stats.rxByChannel ||= [0, 0, 0])[channel < 3 ? channel : 0] += buf.length;
     this.onType(channel, buf.readUInt8(7), buf.subarray(8));
   }
   onType(channel, type, body) {
@@ -263,7 +278,9 @@ export class SynthClient extends EventEmitter {
     try {
       let o = 2; const rd = () => { const n = d.readUInt16BE(o); o += 2; let t = ""; for (let i = 0; i < n; i++) { t += String.fromCharCode(d.readUInt16BE(o)); o += 2; } return t; };
       const sender = rd(), text = rd();
-      (this.chatLog ||= []).push((sender ? sender + ": " : "") + text.replace(/\u001b(\([^)]*\)|.)/g, ""));
+      const clean = text.replace(/\u001b(\([^)]*\)|.)/g, "");
+      if (this.pingAt && clean.startsWith("# Server:")) { (this.rtts ||= []).push(Date.now() - this.pingAt); this.pingAt = 0; }
+      (this.chatLog ||= []).push((sender ? sender + ": " : "") + clean);
     } catch {}
   }
   onBlock(d) {
@@ -286,6 +303,15 @@ export class SynthClient extends EventEmitter {
     const w = Buffer.alloc(2 + text.length * 2); w.writeUInt16BE(text.length, 0);
     for (let i = 0; i < text.length; i++) w.writeUInt16BE(text.charCodeAt(i), 2 + i * 2);
     this.sendCmd(TOSERVER.CHAT_MESSAGE, w);
+  }
+  /** A latency probe: ask the server for its status (a small reply on channel 0) every intervalMs and time the answer. */
+  startPing(intervalMs = 1000) {
+    this.pingTimer = setInterval(() => {
+      if (this.state !== "playing") return;
+      if (this.pingAt && Date.now() - this.pingAt < 20000) return; // still waiting for the last answer
+      if (this.pingAt) { (this.rttLost = (this.rttLost || 0) + 1); }
+      this.pingAt = Date.now(); this.chat("/status");
+    }, intervalMs);
   }
   sendPos(moving) {
     const s32 = (v) => { const b = Buffer.alloc(4); b.writeInt32BE(Math.round(v)); return b; };

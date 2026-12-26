@@ -2,14 +2,14 @@
 // Copyright (C) 2026 Eric Brown
 //
 // One synthetic client, with a running commentary. For trying the client against a server.
-//   node synth-one.mjs NAME [--port 30040] [--host 127.0.0.1] [--ws ws://127.0.0.1:7777/ --dial 30000] [--media] [--seconds 40]
+//   node synth-one.mjs NAME [--port 30040] [--host 127.0.0.1] [--ws URL | --ws3 URL --dial 30000] [--media] [--seconds 40]
 import { SynthClient } from "./synthclient.mjs";
 const a = process.argv.slice(2), name = a[0];
 const opt = (k, d) => { const i = a.indexOf("--" + k); return i < 0 ? d : (a[i + 1] ?? true); };
-const secs = +opt("seconds", 40), viaWs = a.includes("--ws");
+const secs = +opt("seconds", 40), ws3 = a.includes("--ws3"), viaWs = a.includes("--ws") || ws3;
 const c = new SynthClient({
   name, password: "pw-" + name, host: opt("host", "127.0.0.1"), port: +opt("port", 30040),
-  transport: viaWs ? "ws" : "udp", proxyUrl: opt("ws"), dialPort: +opt("dial", 30000),
+  transport: ws3 ? "ws3" : viaWs ? "ws" : "udp", proxyUrl: opt("ws3") || opt("ws"), dialPort: +opt("dial", 30000),
   media: a.includes("--media"), walk: 30, log: (m) => console.log(`  [${name}] ${m}`),
 });
 const t0 = Date.now(), T = () => ((Date.now() - t0) / 1000).toFixed(1).padStart(5) + "s";

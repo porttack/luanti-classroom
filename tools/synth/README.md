@@ -10,6 +10,7 @@ built-in zstd, WebSocket and UDP modules) and has no other dependencies.
 | `synthclient.mjs` | The client: reliable packets, registration, the join sequence, media, map-block acks |
 | `synth-one.mjs` | One client with a running commentary, for trying it against a server |
 | `loadsynth.mjs` | Many clients at once, with the server's CPU and lag sampled and a summary at the end |
+| `linkemu.mjs` | A TCP link emulator that sits between the clients and the proxy and caps bandwidth per player, adds delay, and models stalls |
 | `srp_n2048.hex` | The 2048-bit prime for the password exchange (RFC 5054), copied from the engine's `util/srp.cpp` |
 
 ## Run it
@@ -51,3 +52,19 @@ CPU from it.
 
 The protocol version it announces (min 37, max 54) matches the 5.18 engine. A server with
 `strict_protocol_version_checking = true` refuses anything lower than its own latest version.
+
+## Through the proxy, one connection or three
+
+    node loadsynth.mjs ... --ws  ws://127.0.0.1:7777/ --dial 30000    # one WebSocket per client
+    node loadsynth.mjs ... --ws3 ws://127.0.0.1:7777/ --dial 30000    # three, one per Luanti channel (needs the DIALCH proxy)
+    node loadsynth.mjs ... --ping 1000                                # time a /status reply every second
+
+To test a slow link, start the emulator and point the clients at it instead of the proxy:
+
+    node linkemu.mjs --listen 7790 --target 127.0.0.1:7777 --kbps 1000 --delay 20 --mode fair
+    node loadsynth.mjs ... --ws ws://127.0.0.1:7790/ --dial 30000
+
+`--ping` reports the median and tail of the chat round trip, and the bytes received on each Luanti channel.
+The emulator is a model: it caps bandwidth and can freeze a connection to stand in for loss and recovery.
+It does not reproduce a real Wi-Fi network.
+
