@@ -1,6 +1,7 @@
 // Run:  node --test tools/dashboard/test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { passwordMatches } from './gameauth.mjs';
 import { checkCommand } from './commands.mjs';
 import { hashPassword, checkPassword, Sessions, FailureLimit } from './auth.mjs';
 
@@ -55,4 +56,15 @@ test('failures: five in a minute block, then it clears', () => {
   assert.ok(!f.blocked('b'));
   t = 61000;
   assert.ok(!f.blocked('a'));
+});
+
+// A stored value made by a real game server (a throwaway test account).
+const STORED = '#1#xzXayw5gHpHFeZHJ5cmBxw#C8ryhiJgxhUntqyQdhvMzCgdSSwJsb3KXPwA15tFCRRXsr9njMHjw1OQD455VUtkQu732sTA6NvOU4VvrQrrXp/8hNvmaAeVw/jKNAZm0XyMEmGyDjXKh6WM9gbgeZ8PKZXqpWuZpJV8kPqwpvT6JpUXeAoFuOX1znbpC1fl/03bfMHkqVZE5xMdqIMIM3JNDsvI7vr5355GQdYOAN3LEy7BlyzA4NDhpr/QU1pRDPFbIRuBx1ofemFwlMz+OeGn1msRAqzcYTBb+okricYoqRf/0loTrpqXxByXw6spBUKheQ4CqfqVDEf0M+cWkUwf114Fymx9Q38hfbQNQPuaPg';
+test('game passwords: the right one matches, others do not', () => {
+  assert.equal(passwordMatches('Sy021', 'pw-Sy021', STORED), true);
+  assert.equal(passwordMatches('sy021', 'pw-Sy021', STORED), true); // the game lowercases the name
+  assert.equal(passwordMatches('Sy021', 'pw-sy021', STORED), false);
+  assert.equal(passwordMatches('Sy021', '', STORED), false);
+  assert.equal(passwordMatches('Sy021', 'pw-Sy021', ''), false);
+  assert.equal(passwordMatches('Sy021', 'pw-Sy021', '#1#abc'), false);
 });

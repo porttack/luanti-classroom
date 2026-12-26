@@ -17,6 +17,7 @@
 //   --page-origin URL  the game page that may show this page in a side pane, for example
 //                    https://127.0.0.1:30000 (the origin only). Lets that page ask "is the teacher
 //                    signed in?" and frame this one. Without it, nothing may frame the dashboard.
+//                    It also lets a teacher's game sign-in open a dashboard session (see gameauth.mjs).
 //   --publish DIR    write DIR/classroom-state.json every few seconds: the teacher's switches that
 //                    the game page obeys (sound off for everyone). Point it at the folder the proxy
 //                    serves the game page from.
@@ -31,6 +32,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { checkCommand } from './commands.mjs';
 import { hashPassword, checkPassword, Sessions, FailureLimit } from './auth.mjs';
+import { isTeacher, checkTeacherLogin } from './gameauth.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -50,6 +52,7 @@ const configFile = arg('config', path.join(home, '.config/luanti-dashboard.json'
 const stateFile = path.join(worldDir, 'dashboard/state.json');
 const commandsFile = path.join(worldDir, 'dashboard/commands.jsonl');
 const STALE_S = 10;
+const NAME_OK = /^[A-Za-z0-9_-]{1,20}$/;
 const pageOrigin = arg('page-origin', '');
 const publishDir = arg('publish') ? path.resolve(arg('publish').replace(/^~/, home)) : '';
 const settingsFile = path.join(path.dirname(configFile), 'luanti-dashboard-settings.json');
@@ -168,6 +171,28 @@ function corsFor(req) {
 
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
+  // Signing in with a teacher's game account. Only the game page may do this (it must send its
+  // own origin), and the page asks first, so a student's password is never sent here.
+  if (req.method === 'GET' && url.pathname === '/api/game-teacher') {
+    if (!pageOrigin || req.headers.origin !== pageOrigin) return send(res, 403, { error: 'no' });
+    const name = url.searchParams.get('name') || '';
+    return send(res, 200, { teacher: NAME_OK.test(name) && isTeacher(worldDir, name) }, 'application/json', corsFor(req));
+  }
+  if (req.method === 'POST' && url.pathname === '/api/game-login') {
+    if (!pageOrigin || req.headers.origin !== pageOrigin) return send(res, 403, { error: 'no' });
+    const who = req.socket.remoteAddress || '';
+    if (failures.blocked(who)) return send(res, 429, { error: 'Too many tries. Wait a minute.' }, 'application/json', corsFor(req));
+    let body;
+    try { body = await readBody(req); } catch { return send(res, 400, { error: 'bad request' }, 'application/json', corsFor(req)); }
+    if (typeof body.name === 'string' && typeof body.password === 'string' && NAME_OK.test(body.name)
+        && checkTeacherLogin(worldDir, body.name, body.password)) {
+      const token = sessions.open();
+      const attrs = `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200` + (secure ? '; Secure' : '');
+      return send(res, 200, { ok: true }, 'application/json', { ...corsFor(req), 'Set-Cookie': attrs });
+    }
+    failures.fail(who);
+    return send(res, 401, { error: 'no' }, 'application/json', corsFor(req));
+  }
   if (req.method === 'GET' && url.pathname === '/api/me') {
     return signedIn(req)
       ? send(res, 200, { ok: true }, 'application/json', corsFor(req))

@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Eric Brown
+//
+// Signing in to the dashboard with a teacher's game account, so the teacher types one
+// name and password, not two. Reads the world's account file (auth.sqlite) and the roster
+// and checks the password the way the game does (SRP: the stored value is a verifier).
+// It never writes either file, and a student's password is never sent here: the game page
+// asks first whether the name is a teacher.
+
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { DatabaseSync } from 'node:sqlite';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const N = BigInt('0x' + fs.readFileSync(path.join(here, 'srp_n2048.hex'), 'utf8').trim());
+const G = 2n;
+
+function modPow(b, e, m) {
+  let r = 1n; b %= m;
+  while (e > 0n) { if (e & 1n) r = (r * b) % m; e >>= 1n; b = (b * b) % m; }
+  return r;
+}
+const sha256 = (...parts) => crypto.createHash('sha256').update(Buffer.concat(parts.map((p) => Buffer.from(p)))).digest();
+
+// The game stores "#1#<salt, base64>#<verifier, base64>". x = H(salt | H(lowercase(name) ":" password)),
+// and the verifier is g^x mod N (the same as util/srp.cpp and util/auth.cpp in the game).
+export function passwordMatches(name, password, stored) {
+  const m = /^#1#([^#]+)#([^#]+)$/.exec(stored || '');
+  if (!m || !password) return false;
+  const salt = Buffer.from(m[1], 'base64');
+  const want = BigInt('0x' + Buffer.from(m[2], 'base64').toString('hex'));
+  const x = BigInt('0x' + sha256(salt, sha256(name.toLowerCase(), ':', password)).toString('hex'));
+  return modPow(G, x, N) === want;
+}
+
+// Names marked "t" in roster.txt.
+export function rosterTeachers(worldDir) {
+  const out = new Set();
+  let text = '';
+  try { text = fs.readFileSync(path.join(worldDir, 'roster.txt'), 'utf8'); } catch { return out; }
+  for (const raw of text.split('\n')) {
+    const line = raw.replace(/#.*$/, '').trim();
+    if (!line) continue;
+    const [name, ...rest] = line.split(/\s+/);
+    if (rest.some((t) => t === 't' || t === 'T')) out.add(name);
+  }
+  return out;
+}
+
+function withAuth(worldDir, fn) {
+  let db;
+  try {
+    db = new DatabaseSync(path.join(worldDir, 'auth.sqlite'), { readOnly: true });
+    return fn(db);
+  } catch {
+    return undefined;
+  } finally {
+    try { db?.close(); } catch { /* already closed */ }
+  }
+}
+
+// A teacher is a name marked t in the roster, or an account with the server privilege
+// (which includes the server owner).
+export function isTeacher(worldDir, name) {
+  if (rosterTeachers(worldDir).has(name)) return true;
+  return withAuth(worldDir, (db) => !!db.prepare(
+    "SELECT 1 FROM auth a JOIN user_privileges p ON p.id = a.id WHERE a.name = ? AND p.privilege = 'server'",
+  ).get(name)) === true;
+}
+
+// True if this is a teacher's account and the password is right.
+export function checkTeacherLogin(worldDir, name, password) {
+  if (!isTeacher(worldDir, name)) return false;
+  const stored = withAuth(worldDir, (db) => db.prepare('SELECT password FROM auth WHERE name = ?').get(name)?.password);
+  return passwordMatches(name, password, stored);
+}
