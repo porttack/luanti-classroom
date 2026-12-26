@@ -74,6 +74,10 @@
       <button id="resumeall" class="tiny" type="button">Resume online</button>
       <select id="showsel" aria-label="Show" style="padding:1px 4px;font-size:12px"><option value="all">Everyone</option><option value="online">Online</option><option value="blocked">Blocked</option></select>
     </div>
+    <div class="row">
+      <label style="font-size:12px;display:flex;gap:5px;align-items:center" title="Turns the game sound off in every browser client. The desktop game is not affected.">
+        <input type="checkbox" id="mute"> Sound off for everyone</label>
+    </div>
     <form class="row" id="sayform">
       <input type="text" id="saytext" maxlength="200" placeholder="Message to everyone">
       <button type="submit">Send</button>
@@ -202,6 +206,7 @@ function render() {
   const nOn = inThese.filter((p) => p.online).length;
   const nAllowed = inThese.filter((p) => shownAllowed(p)).length;
   const nPaused = inThese.filter((p) => p.paused).length;
+  if (!(muteHold > Date.now())) $('mute').checked = state.mute === true;
   $('count').textContent = nOn + ' on, ' + nAllowed + '/' + inThese.length + ' checked' + (nPaused ? ', ' + nPaused + ' paused' : '');
   $('msg').hidden = !state.stale && inThese.length > 0;
   $('msg').textContent = state.stale ? 'No update for ' + state.age_s + ' s. The server may be stopped.' : (inThese.length ? '' : 'No students on the roster.');
@@ -265,6 +270,12 @@ async function refresh() {
 function start() { show('app'); refresh(); timer = setInterval(refresh, 2000); }
 function stop() { clearInterval(timer); timer = null; }
 
+let muteHold = 0; // after a click, keep what was chosen until the server has caught up
+$('mute').addEventListener('change', async () => {
+  muteHold = Date.now() + 3000;
+  const r = await api('/api/settings', { mute: $('mute').checked });
+  if (r.status !== 200) toast(r.data.error || 'Not saved', true); else toast($('mute').checked ? 'Sound off for everyone' : 'Sound back to each player');
+});
 $('showsel').addEventListener('change', render);
 $('allowall').addEventListener('click', () => command({ cmd: 'allow_class', class: classArg() }));
 $('blockoff').addEventListener('click', () => command({ cmd: 'block_offline_class', class: classArg() }));

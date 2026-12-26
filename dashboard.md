@@ -45,6 +45,16 @@ Then run it:
 
 It listens on `127.0.0.1:30067`. Open `http://127.0.0.1:30067/` in a narrow window beside the game. `--port` changes the port.
 
+### In the game page: the side pane and the sound switch
+
+Two more options connect the dashboard to the browser game page (`luanti-wasm`'s `classroom.html`):
+
+    node server.mjs --world ~/luanti-hub/world --cert ... --key ... \
+        --page-origin https://127.0.0.1:30000 --publish ~/src/luanti-wasm/www
+
+- `--page-origin` is the origin of the game page. Once you have signed in to the dashboard in a browser, the game page in that browser opens the dashboard as a narrow pane on the right and shrinks the game to fit. Students are never signed in, so they never see it. Without this option, nothing may frame the dashboard.
+- **Sound off for everyone** is a checkbox on the dashboard. `--publish` writes a small file next to the game page every four seconds, and every browser client turns its sound off while the box is ticked. The page enforces it, so it does not reach the desktop game, and a student who knows how could get around it in their own browser. If the dashboard stops, the file goes stale and sound returns.
+
 Any other `--host` exposes the login page to that network, so give it `--cert` and `--key` and use `https`. Keep student devices off that network or firewalled from the port. Five wrong passwords in a minute lock that address out for a minute, and a sign-in lasts twelve hours.
 
 ## What is stored

@@ -14,6 +14,12 @@
 //   --host ADDR      default 127.0.0.1. Anything else exposes the login page to that network.
 //   --cert F --key F serve HTTPS. Without them it is plain HTTP, which is fine on 127.0.0.1 only.
 //   --config FILE    where the password hash lives (default ~/.config/luanti-dashboard.json)
+//   --page-origin URL  the game page that may show this page in a side pane, for example
+//                    https://127.0.0.1:30000 (the origin only). Lets that page ask "is the teacher
+//                    signed in?" and frame this one. Without it, nothing may frame the dashboard.
+//   --publish DIR    write DIR/classroom-state.json every few seconds: the teacher's switches that
+//                    the game page obeys (sound off for everyone). Point it at the folder the proxy
+//                    serves the game page from.
 
 import http from 'node:http';
 import https from 'node:https';
@@ -44,6 +50,29 @@ const configFile = arg('config', path.join(home, '.config/luanti-dashboard.json'
 const stateFile = path.join(worldDir, 'dashboard/state.json');
 const commandsFile = path.join(worldDir, 'dashboard/commands.jsonl');
 const STALE_S = 10;
+const pageOrigin = arg('page-origin', '');
+const publishDir = arg('publish') ? path.resolve(arg('publish').replace(/^~/, home)) : '';
+const settingsFile = path.join(path.dirname(configFile), 'luanti-dashboard-settings.json');
+// The teacher's switches. Kept across restarts.
+const settings = { mute: false };
+try {
+  const saved = JSON.parse(fs.readFileSync(settingsFile, 'utf8'));
+  if (typeof saved.mute === 'boolean') settings.mute = saved.mute;
+} catch { /* first run */ }
+function saveSettings() {
+  try { fs.mkdirSync(path.dirname(settingsFile), { recursive: true }); fs.writeFileSync(settingsFile, JSON.stringify(settings)); }
+  catch (err) { console.error('could not save settings:', err.message); }
+}
+// The game page reads this file. It carries a time so the page can ignore an old one:
+// if the dashboard is stopped, sound goes back to the players' own settings.
+function publish() {
+  if (!publishDir) return;
+  try {
+    const tmp = path.join(publishDir, '.classroom-state.tmp');
+    fs.writeFileSync(tmp, JSON.stringify({ mute: settings.mute, t: Math.floor(Date.now() / 1000) }));
+    fs.renameSync(tmp, path.join(publishDir, 'classroom-state.json'));
+  } catch { /* the folder may be gone while the page is rebuilt; the next tick tries again */ }
+}
 
 function readConfig() {
   try {
@@ -96,7 +125,9 @@ function send(res, status, body, type = 'application/json', extra = {}) {
     'Content-Type': type,
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
-    'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors 'none'",
+    'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors " + (pageOrigin || "'none'"),
+    // The game page is cross-origin isolated, so it only frames what allows it.
+    ...(pageOrigin ? { 'Cross-Origin-Resource-Policy': 'cross-origin' } : {}),
     ...extra,
   });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
@@ -127,8 +158,21 @@ function fromThisPage(req) {
 
 const page = fs.readFileSync(path.join(here, 'public/index.html'));
 
+// The game page asks whether this browser is signed in, with its cookie. Only that page
+// is let read the answer.
+function corsFor(req) {
+  return pageOrigin && req.headers.origin === pageOrigin
+    ? { 'Access-Control-Allow-Origin': pageOrigin, 'Access-Control-Allow-Credentials': 'true', Vary: 'Origin' }
+    : {};
+}
+
 async function handle(req, res) {
   const url = new URL(req.url, 'http://x');
+  if (req.method === 'GET' && url.pathname === '/api/me') {
+    return signedIn(req)
+      ? send(res, 200, { ok: true }, 'application/json', corsFor(req))
+      : send(res, 401, { error: 'sign in' }, 'application/json', corsFor(req));
+  }
   if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
     return send(res, 200, page, 'text/html; charset=utf-8');
   }
@@ -163,7 +207,17 @@ async function handle(req, res) {
     const age = Math.floor(Date.now() / 1000) - state.t;
     // The mod writes an empty list as null.
     for (const k of ['players', 'not_online', 'results']) if (!Array.isArray(state[k])) state[k] = [];
-    return send(res, 200, { ...state, age_s: age, stale: age > STALE_S });
+    return send(res, 200, { ...state, age_s: age, stale: age > STALE_S, mute: settings.mute });
+  }
+  if (req.method === 'POST' && url.pathname === '/api/settings') {
+    if (!fromThisPage(req)) return send(res, 403, { error: 'no' });
+    let body;
+    try { body = await readBody(req); } catch { return send(res, 400, { error: 'bad request' }); }
+    if (typeof body.mute !== 'boolean') return send(res, 400, { error: 'bad setting' });
+    settings.mute = body.mute;
+    saveSettings();
+    publish();
+    return send(res, 200, { mute: settings.mute });
   }
   if (req.method === 'POST' && url.pathname === '/api/command') {
     if (!fromThisPage(req)) return send(res, 403, { error: 'no' });
@@ -189,6 +243,8 @@ const onRequest = (req, res) => {
 const server = secure
   ? https.createServer({ cert: fs.readFileSync(certFile), key: fs.readFileSync(keyFile) }, onRequest)
   : http.createServer(onRequest);
+
+if (publishDir) { publish(); setInterval(publish, 4000); }
 
 server.listen(port, host, () => {
   console.log(`Dashboard on ${secure ? 'https' : 'http'}://${host}:${port}/  (world ${worldDir})`);
