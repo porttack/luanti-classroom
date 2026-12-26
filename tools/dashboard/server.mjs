@@ -129,8 +129,9 @@ function send(res, status, body, type = 'application/json', extra = {}) {
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
     'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors " + (pageOrigin || "'none'"),
-    // The game page is cross-origin isolated, so it only frames what allows it.
-    ...(pageOrigin ? { 'Cross-Origin-Resource-Policy': 'cross-origin' } : {}),
+    // The game page is cross-origin isolated, so it only frames a page that allows it (CORP)
+    // and is itself cross-origin isolated (COEP).
+    ...(pageOrigin ? { 'Cross-Origin-Resource-Policy': 'cross-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' } : {}),
     ...extra,
   });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
