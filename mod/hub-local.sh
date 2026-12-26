@@ -47,8 +47,8 @@ if [ -z "$app" ]; then
 fi
 if [ -z "$app" ]; then
   case "$(uname -m)" in arm64) arch=arm64 ;; *) arch=x86_64 ;; esac
-  echo "Downloading Luanti 5.15.0 ($arch) into $dir ..."
-  curl -fsSL -o "$dir/luanti.zip" "https://github.com/luanti-org/luanti/releases/download/5.15.0/luanti_5.15.0-macos12.3_$arch.zip"
+  echo "Downloading Luanti 5.18.1 ($arch) into $dir ..."
+  curl -fsSL -o "$dir/luanti.zip" "https://github.com/luanti-org/luanti/releases/download/5.18.1/luanti_5.18.1_macos12.3_$arch.zip"
   unzip -q -o "$dir/luanti.zip" -d "$dir"
   rm -f "$dir/luanti.zip"
   rm -rf "$dir/__MACOSX"
@@ -108,7 +108,8 @@ max_users = 120
 motd = Build Lab. Start at the hub and walk through a portal.
 disallow_empty_password = true
 default_privs = interact
-strict_protocol_version_checking = true
+# A 5.15 client can still join a 5.18.1 server. Strict checking would turn it away.
+strict_protocol_version_checking = false
 enable_rollback_recording = true
 
 # Survival is the default game mode. The areas switch players to creative where it belongs.
