@@ -5,6 +5,7 @@ permalink: /dashboard/
 ---
 
 <!-- DRAFT NOTES (delete before publishing)
+The picture was rendered 2026-12-26 from the real page with invented sample students and no real names. It is not a live screenshot.
 Written by Claude from the code and one test run, 2026-12-26. Eric's words: none yet.
 Tested: the state file, every command (including a blocked student being turned away at the door), the login, and the page's API, against a scratch 5.18.1 server with four simulated students.
 Not tested: the page in a browser (Eric looks first), a real class, the paused-student hold with a real client (it reuses the /pause code), HTTPS.
@@ -12,16 +13,21 @@ Open: whether new students should start allowed or blocked (the default is allow
 
 A narrow page for the teacher: who is online, which class and area they are in, how their connection is doing, a checkbox to pause or let each one play, and buttons for a whole class. It runs on its own port, so it works with the browser game, the desktop game, or both, and it needs no commands typed in Luanti.
 
+![The dashboard pane: class buttons, team and flag controls, and one line per student with a team dot, name, computer number, the place they are in and icons for their plot and ocean plot](/assets/img/dashboard.png){: style="max-width: 20rem"}
+
+*The dashboard at its real width, with sample students.*
+
 ## What it shows and does
 
-- Every student online, with computer number, area (hub, creative, survival and so on), ping and how long since they moved. Students on the roster who are not online are listed under "Not online".
+- Every student online, with computer number and the place they are in (hub, creative, ocean, survival, pvp or museum, each in its own colour). The place turns yellow if they have not moved for a minute, red if their connection is slow, and reads paused if you paused them. Hover for the ping and the idle time. Students on the roster who are not online are listed under "Not online".
 - - **Luanti time.** Every student on the roster has a checkbox, whether online or not. Ticked means they may use Luanti. Unticked means they are turned away at the door with a plain message ("Luanti time is not turned on for you right now. Ask your teacher."), and removed if they are online. The choice is saved with the world and survives a restart. This is how Luanti can be an award.
 - One line per student. Class buttons choose which classes the list and the buttons use; several can be on at once, and All is the default.
 - Three buttons, all limited to the chosen classes: Uncheck offline (turns Luanti time off for students who are not online), Uncheck all (off for everyone, and students online are removed, after a confirmation), and Check all. A filter shows everyone, only students online, or only students who are blocked.
 - **Pause.** A separate hold for students who are online. Pause holds a student in place and stops them placing or digging, with a banner that says why. It is the same hold as `/pause`, and it ends when you resume or the server restarts. Pause online and Resume online do it for the chosen classes.
-- **Pw** on each line clears that student's password, after a confirmation. They are signed out if online, and choose a new password at their next sign-in. Their plots, builds and privileges stay. Teachers and staff cannot be cleared this way. Until the student signs in again, anyone who types that name can claim it, so do it with the student standing in front of you.
+- **Clear password**, in the ... menu on each line, clears that student's password, after a confirmation. They are signed out if online, and choose a new password at their next sign-in. Their plots, builds and privileges stay. Teachers and staff cannot be cleared this way. Until the student signs in again, anyone who types that name can claim it, so do it with the student standing in front of you.
 - Two small icons on each student with a computer number take you, the signed-in teacher, to their plot (pin) or their ocean plot (waves). This works only when you signed in through the game page, because it moves your own character.
-- A Hub button for one student, and a box to send a line of chat to everyone. (Removing a student is Block.)
+- A **...** button on each line opens a second line with Pause or Go, Hub and Clear password for that student.
+- A box to send a line of chat to everyone. (Removing a student is Block.)
 
 Teachers (anyone with the `server` privilege) are never blocked, paused, sent or kicked.
 

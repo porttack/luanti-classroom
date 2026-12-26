@@ -25,7 +25,7 @@
   button.danger { border-color: #8a2b2b; }
   button.main { background: #3d78b8; border-color: #3d78b8; color: #fff; }
   #list { list-style: none; margin: 0; padding: 0; }
-  #list li { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-bottom: 1px solid #262d34; min-height: 30px; }
+  #list li { flex-wrap: wrap; display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-bottom: 1px solid #262d34; min-height: 30px; }
   #list li.paused { background: #2b2420; }
   #list li.blocked .name { text-decoration: line-through; color: #8d99a5; }
   #list li.away .name { color: #9aa5b0; font-weight: 400; }
@@ -33,10 +33,11 @@
   .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .comp { color: #8d99a5; font-size: 12px; flex: none; }
   .status { flex: none; font-size: 12px; color: #9aa5b0; white-space: nowrap; }
-  .status.idle { color: #f0d27a; }
-  .status.slow { color: #f0a8a8; }
-  .status.paused { color: #f0a868; }
+  .status.at-hub { color: #9aa5b0; } .status.at-creative { color: #7fb8f0; } .status.at-ocean { color: #5fd0d8; }
+  .status.at-survival { color: #8fd18b; } .status.at-pvp { color: #f08a8a; } .status.at-museum { color: #e6c86e; }
+  .status.idle { color: #f0d27a; } .status.slow { color: #f0a8a8; } .status.paused { color: #f0a868; }
   .acts { flex: none; display: flex; gap: 3px; }
+  .more { flex-basis: 100%; display: flex; gap: 6px; padding: 2px 0 2px 24px; }
   .tiny { padding: 1px 6px; font-size: 12px; }
   .teamdot { width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 1.5px solid #7f8a96; flex: none; }
   .icon { padding: 2px 3px; line-height: 0; }
@@ -80,12 +81,12 @@
     <details id="teambox" class="row" style="display:block">
       <summary style="cursor:pointer;font-size:12px">Teams, capture the flag</summary>
       <div class="row" style="margin-top:4px">
-        <select id="tcount" aria-label="Number of teams" style="padding:1px 4px;font-size:12px"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+        <select id="tcount" aria-label="Number of teams" style="flex:none;padding:1px 4px;font-size:12px"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
         <button id="tsplit" class="tiny" type="button" title="Split the students online in these classes into this many teams at random">Make teams</button>
         <button id="tclear" class="tiny" type="button" title="Take everyone in these classes off their teams">Clear teams</button>
       </div>
       <div class="row" style="margin-top:4px">
-        <select id="cgoal" aria-label="Points to win" style="padding:1px 4px;font-size:12px" title="Points to win"><option>1</option><option>2</option><option selected>3</option><option>5</option><option>10</option></select>
+        <select id="cgoal" aria-label="Points to win" style="flex:none;padding:1px 4px;font-size:12px" title="Points to win"><option>1</option><option>2</option><option selected>3</option><option>5</option><option>10</option></select>
         <button id="cstart" class="tiny" type="button" title="Start capture the flag for the one class chosen above. Needs students on two or more teams.">Start flag game</button>
         <button id="cstop" class="tiny warn" type="button" title="End the game for the chosen class">Stop</button>
       </div>
@@ -257,32 +258,22 @@ function render() {
     label.append(cb, dot, name);
     if (p.computer != null) { const c = document.createElement('span'); c.className = 'comp'; c.textContent = '#' + p.computer; label.appendChild(c); }
     li.appendChild(label);
-    // One short status: paused, idle, slow, or the area and ping. Nothing for a student who is not online.
+    // The place they are in, always: hub, creative, ocean, survival, pvp, museum, in that place's colour.
+    // Paused replaces it; idle turns it yellow and a slow connection red. Detail is in the tooltip.
+    // Nothing for a student not online.
     if (p.online) {
       const st = document.createElement('span'); st.className = 'status';
       const idle = idleText(p.idle_s);
-      if (p.paused) { st.textContent = 'paused'; st.classList.add('paused'); }
-      else if (idle) { st.textContent = idle; st.classList.add('idle'); }
-      else { st.textContent = (AREAS[p.area] || p.area) + (p.ping_ms != null ? ' ' + p.ping_ms + 'ms' : ''); if (p.ping_ms > 400) st.classList.add('slow'); }
-      st.title = (AREAS[p.area] || p.area) + (p.ping_ms != null ? ', ping ' + p.ping_ms + ' ms' : '') + (idle ? ', ' + idle : '');
+      const place = AREAS[p.area] || p.area;
+      st.textContent = p.paused ? 'paused' : place;
+      st.classList.add('at-' + (AREAS[p.area] ? p.area : 'elsewhere'));
+      if (p.paused) st.classList.add('paused'); else if (idle) st.classList.add('idle');
+      if (p.ping_ms > 400) st.classList.add('slow');
+      st.title = place + (p.ping_ms != null ? ', ping ' + p.ping_ms + ' ms' : '') + (p.paused ? ', paused' : '') + (idle ? ', ' + idle : '');
       li.appendChild(st);
-      const acts = document.createElement('span'); acts.className = 'acts';
-      const pz = document.createElement('button'); pz.type = 'button'; pz.className = 'tiny';
-      pz.textContent = p.paused ? 'Go' : 'Pause'; pz.title = p.paused ? 'Let them move and build again' : 'Hold them in place and stop building';
-      pz.addEventListener('click', () => command({ cmd: p.paused ? 'resume' : 'pause', name: p.name }));
-      const hub = document.createElement('button'); hub.type = 'button'; hub.className = 'tiny'; hub.textContent = 'Hub'; hub.title = 'Send to the hub';
-      hub.addEventListener('click', () => command({ cmd: 'hub', name: p.name }));
-      acts.append(pz, hub);
-      li.appendChild(acts);
     }
-    const pw = document.createElement('button'); pw.type = 'button'; pw.className = 'tiny'; pw.textContent = 'Pw';
-    pw.title = 'Clear this student\u2019s password. They choose a new one at their next sign-in.';
-    pw.addEventListener('click', () => {
-      if (confirm('Clear the password for ' + p.name + '? They choose a new one at their next sign-in, and are signed out now if online.')) command({ cmd: 'reset_password', name: p.name });
-    });
-    const pwBox = li.querySelector('.acts') || (() => { const a = document.createElement('span'); a.className = 'acts'; li.appendChild(a); return a; })();
-    pwBox.appendChild(pw);
-    // Go to this student's plot, or their ocean plot. Small icons, to keep the line short.
+    // Always on the line: go to their plot, go to their ocean plot, and a menu button.
+    const acts = document.createElement('span'); acts.className = 'acts';
     if (p.computer != null) {
       const go = (place, title, svg) => {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'tiny icon';
@@ -290,10 +281,31 @@ function render() {
         b.addEventListener('click', () => command({ cmd: 'visit', name: p.name, place }));
         return b;
       };
-      pwBox.prepend(
+      acts.append(
         go('plot', 'Go to the plot of', '<svg viewBox="0 0 16 16"><path d="M8 14.5S3 10 3 6.5a5 5 0 0 1 10 0C13 10 8 14.5 8 14.5z"/><circle cx="8" cy="6.5" r="1.7"/></svg>'),
         go('ocean', 'Go to the ocean plot of', '<svg viewBox="0 0 16 16"><path d="M1 6c1.7-2 3.3-2 5 0s3.3 2 5 0 3-2 4 0M1 11c1.7-2 3.3-2 5 0s3.3 2 5 0 3-2 4 0"/></svg>'),
       );
+    }
+    const more = document.createElement('button'); more.type = 'button'; more.className = 'tiny icon';
+    more.textContent = '\u22ef'; more.title = 'More for ' + p.name; more.setAttribute('aria-label', more.title);
+    more.setAttribute('aria-expanded', openName === p.name ? 'true' : 'false');
+    more.addEventListener('click', () => { openName = openName === p.name ? '' : p.name; render(); });
+    acts.appendChild(more);
+    li.appendChild(acts);
+    // Pause, hub and the password, on a second line only while this student's menu is open.
+    if (openName === p.name) {
+      const box = document.createElement('div'); box.className = 'more';
+      const tb = (text, title, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tiny'; b.textContent = text; b.title = title; b.addEventListener('click', fn); return b; };
+      if (p.online) {
+        box.append(
+          tb(p.paused ? 'Go' : 'Pause', p.paused ? 'Let them move and build again' : 'Hold them in place and stop building', () => command({ cmd: p.paused ? 'resume' : 'pause', name: p.name })),
+          tb('Hub', 'Send to the hub', () => command({ cmd: 'hub', name: p.name })),
+        );
+      }
+      box.append(tb('Clear password', 'They choose a new password at their next sign-in', () => {
+        if (confirm('Clear the password for ' + p.name + '? They choose a new one at their next sign-in, and are signed out now if online.')) command({ cmd: 'reset_password', name: p.name });
+      }));
+      li.appendChild(box);
     }
     ul.appendChild(li);
   }
@@ -340,6 +352,7 @@ $('cstop').addEventListener('click', () => {
   if (c === null) { toast('Choose one class first', true); return; }
   command({ cmd: 'ctf_stop', class: c });
 });
+let openName = ''; // the student whose Pause, Hub and password buttons are showing
 let muteHold = 0; // after a click, keep what was chosen until the server has caught up
 $('mute').addEventListener('change', async () => {
   muteHold = Date.now() + 3000;

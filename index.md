@@ -5,6 +5,7 @@ permalink: /
 ---
 
 <!-- DRAFT NOTES (delete before publishing)
+The picture on this page is a composite made 2026-12-26: Eric's screenshot of the hub (also in the blog post) beside a render of the dashboard page with invented sample students and no real names. It is not a screenshot of a live session.
 Home page text is Claude's. Every claim comes from the pages it links to (hub-world, classroom-mod, server-setup), written and tested on Eric's own Mac with his own classes.
 NOT checked: that anyone but Eric has run this; what a district IT department needs to approve it; privacy or student-data policy questions (the page says nothing about them on purpose);
 whether a lawyer agrees that GPL 3 or later is right for mod/ (it was chosen so the mod can run with VoxeLibre, which is GPL, without the derivative-work question); the Luanti and VoxeLibre names and logos (no logo is used here).
@@ -15,6 +16,10 @@ Eric decides: the wording of "Who this is for," whether to name Build Lab here, 
 A classroom layer for [Luanti](https://www.luanti.org/), the open-source voxel game engine, running the VoxeLibre game. It gives a teacher a class roster, a building plot for every student, places with their own rules, and the tools to run a room of students in one world. It runs on one Mac with no Docker. Students need the free Luanti client and nothing else.
 
 I built it for my own middle and high school classes, where it is a brain break, a reward, and a way to teach teamwork and building. The Build Lab class plan is one use of it. Yours may be a different one.
+
+![The hub with five gates on the left, and the teacher dashboard in a narrow pane on the right listing students, their teams and where they are](/assets/img/lab-with-dashboard.jpg)
+
+*The game on the left, the teacher dashboard beside it on the right. The students in the pane are sample names.*
 
 ## What it does
 

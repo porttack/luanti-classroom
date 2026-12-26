@@ -5,6 +5,7 @@ permalink: /hub-world/
 ---
 
 <!-- DRAFT NOTES (delete before publishing)
+The hub picture is Eric's own screenshot of 2026-12-14, cropped to the game window (the same file is in the blog post).
 One world with a neutral hub and four places reached by portals, run natively on a Mac with no Docker (mod/hub-local.sh).
 Tested with REAL Luanti 5.15.0 clients on macOS, scripted by a test mod, in scratch folders: a student walked through every portal and a teacher (staff) account
 walked through three of them. About 70 checks pass. The one check that failed was a wrong expectation in the test (the layer below an exhibit floor), re-checked directly.
@@ -12,6 +13,10 @@ NOT tested: how it looks (nobody has seen the platform, portals or labels by eye
 fighting, arrows, hunger and death, a whole class at once, the load of generating map in the survival and PvP areas, and the --terminal console. -->
 
 One world on one port. Students start on neutral ground in the sky, the **hub**, and walk through one of five gates. Each place has its own rules, and the rules follow the student. A text label for each portal is shown on the screen of anyone standing in the hub, so you don't have to know the colors.
+
+![The hub: five gates in a row, labelled creative, ocean, survival, survival with PvP and museum](/assets/img/hub.jpg)
+
+*The hub. Students start here and walk through a gate to the place they are working in.*
 
 | Place | Portal | Game mode | Building | Fighting | Items |
 |---|---|---|---|---|---|

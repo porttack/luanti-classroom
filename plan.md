@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Build Lab: The Full Plan"
+title: "The Plan: Overview"
 permalink: /plan/
 ---
 
