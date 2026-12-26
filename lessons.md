@@ -5,7 +5,7 @@ permalink: /lessons/
 ---
 
 <!-- DRAFT NOTES (delete before publishing)
-New page, 2026-12-26. The phase list and descriptions come from the twenty-unit plan; the session shape and "showing off" sections moved here from plan.md unchanged. The Capture the Flag lesson does not exist yet. -->
+New page, 2026-12-26. The phase list and descriptions come from the twenty-unit plan; the session shape and "showing off" sections moved here from plan.md unchanged. The Capture the Flag lesson is a draft. -->
 
 The lessons come from the [full plan](/plan/): twenty units in five phases, written as units rather than fixed-length sessions so they fit whichever [time format](/plan/#time-formats) you choose. Rosters change at every phase boundary.
 
@@ -16,6 +16,8 @@ The lessons come from the [full plan](/plan/): twenty units in five phases, writ
 | [Teams, roles, critique](/lessons/teams/) | 8 to 11 | Teams of four, competitive |
 | [Instructing the world](/lessons/instructing/) | 12 to 16 | Coding pairs drawn from rival teams |
 | [Capstone](/lessons/capstone/) | 17 to 20 | Merged rivals |
+
+An extra lesson for the teams phase: [capture the flag](/lessons/capture-the-flag/).
 
 For a class with less time, [the 15 to 30 minute format](/lessons/short-challenges/) is a bank of single-session challenges.
 

@@ -6,9 +6,11 @@ permalink: /lessons/teams/
 
 <!-- DRAFT NOTES (delete before publishing)
 Moved out of the full plan (plan.md) on 2026-12-26. The unit text is unchanged. Still to write for each unit, in your words: learning goals, materials, a facilitator section and an exit ticket (Day 1 has them; nothing else does yet). Nothing past Day 1 has been run with students.
-Capture the Flag is a candidate lesson for this phase or for the flex unit 12. Not written yet; it needs teams in the dashboard first. -->
+Capture the Flag now has a draft page (capture-the-flag.md) and the teams exist in the dashboard. -->
 
 Part of the [lessons](/lessons/). Roster 3: teams of four, competitive.
+
+An extra activity for this phase: [capture the flag](/lessons/capture-the-flag/), between the teams the dashboard assigns.
 
 
 8. Constraint build. Rotating roles (Architect, Quartermaster, Timekeeper, Presenter) and one hard constraint, like three block types only. Constraints force conversation in a way open prompts don't.

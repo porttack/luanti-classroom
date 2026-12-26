@@ -24,6 +24,10 @@
 --   {"id":"..","cmd":"block",    "name":"NAME"}    off: they cannot join, and are removed if online
 --   {"id":"..","cmd":"reset_password", "name":"X"}  forget X's password (X chooses a new one at the next sign-in)
 --   {"id":"..","cmd":"visit", "name":"X", "place":"plot"|"ocean", "who":"Teacher"}  move that teacher to X's plot
+--   {"id":"..","cmd":"team_set", "name":"X", "team":0..6}   team 0 = none
+--   {"id":"..","cmd":"team_split", "class":N, "count":2..6}  split the students online into teams
+--   {"id":"..","cmd":"team_clear", "class":N}
+--   {"id":"..","cmd":"ctf_start", "class":N, "goal":3} / ctf_stop   capture the flag for one class
 --   {"id":"..","cmd":"allow_class", "class":N}     N = 0..10, or "all": every roster student in it
 --   {"id":"..","cmd":"block_class", "class":N}
 --   {"id":"..","cmd":"block_offline_class", "class":N}   block the ones not online
@@ -172,6 +176,7 @@ return function(C)
 				idle_s = now - (last_active[name] or now),
 				paused = C.state.paused[name] == true,
 				allowed = is_allowed(name),
+				team = C.team_of(name) or 0,
 			}
 		end
 		table.sort(players, function(a, b)
@@ -184,7 +189,7 @@ return function(C)
 		for _, name in ipairs(C.roster_names and C.roster_names() or {}) do
 			if not online[name] and not untargeted(name) then
 				local e = C.roster_get(name)
-				not_online[#not_online + 1] = { name = name, class = e.class or 0, computer = e.computer, allowed = is_allowed(name) }
+				not_online[#not_online + 1] = { name = name, class = e.class or 0, computer = e.computer, allowed = is_allowed(name), team = C.team_of(name) or 0 }
 			end
 		end
 		return {
@@ -198,6 +203,8 @@ return function(C)
 			},
 			max_class = C.max_class,
 			default_allowed = default_allowed,
+			team_defs = C.TEAMS,
+			ctf = C.ctf_status(),
 			players = players,
 			not_online = not_online,
 			results = results,
@@ -416,6 +423,57 @@ return function(C)
 			if not pos then return false, name .. " has no plot" end
 			teacher:set_pos(pos)
 			return true, "at " .. name .. (cmd.place == "ocean" and "'s ocean plot" or "'s plot")
+		end,
+		-- Teams. team 0 clears. "team_split" makes n teams at random from the students online in
+		-- the chosen classes; everyone else in those classes loses their team.
+		team_set = function(cmd)
+			local name, t = cmd.name, cmd.team
+			if type(name) ~= "string" or not name:match("^[%w_-]+$") then return false, "bad name" end
+			if untargeted(name) then return false, name .. " is staff" end
+			if type(t) ~= "number" or t % 1 ~= 0 or t < 0 or t > #C.TEAMS then return false, "bad team" end
+			C.set_team(name, t)
+			C.teams_save()
+			return true, name .. (t == 0 and " has no team" or (" is on the " .. C.TEAMS[t].name .. " team"))
+		end,
+		team_split = function(cmd)
+			local class = class_arg(cmd.class)
+			local n = cmd.count
+			if class == nil then return false, "bad class" end
+			if type(n) ~= "number" or n % 1 ~= 0 or n < 2 or n > #C.TEAMS then return false, "bad team count" end
+			local online = {}
+			for _, name in ipairs(C.roster_names()) do
+				if in_classes(class, name) and not untargeted(name) then
+					C.set_team(name, 0)
+					if core.get_player_by_name(name) then online[#online + 1] = name end
+				end
+			end
+			local made = C.split_teams(online, n)
+			return true, made .. " students in " .. n .. " teams"
+		end,
+		team_clear = function(cmd)
+			local class = class_arg(cmd.class)
+			if class == nil then return false, "bad class" end
+			local k = 0
+			for _, name in ipairs(C.roster_names()) do
+				if in_classes(class, name) and not untargeted(name) then
+					C.set_team(name, 0)
+					k = k + 1
+				end
+			end
+			C.teams_save()
+			return true, "teams cleared"
+		end,
+		ctf_start = function(cmd)
+			local class, goal = cmd.class, cmd.goal or 3
+			if type(class) ~= "number" or class % 1 ~= 0 or class < 0 or class > C.max_class then return false, "pick one class" end
+			if type(goal) ~= "number" or goal % 1 ~= 0 or goal < 1 or goal > 20 then return false, "bad goal" end
+			return C.ctf_start(class, goal)
+		end,
+		ctf_stop = function(cmd)
+			local class = cmd.class
+			if type(class) ~= "number" or class % 1 ~= 0 then return false, "pick one class" end
+			if not C.ctf_stop(class, "The teacher ended the game.") then return false, "no game running" end
+			return true, "stopped"
 		end,
 		hub = function(cmd)
 			local player, err = student(cmd.name)

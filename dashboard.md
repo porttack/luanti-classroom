@@ -46,6 +46,14 @@ Then run it:
 
 It listens on `127.0.0.1:30067`. Open `http://127.0.0.1:30067/` in a narrow window beside the game. `--port` changes the port.
 
+### Teams and capture the flag
+
+Open **Teams, capture the flag** in the pane.
+
+- **Teams.** Each student line has a small coloured dot. Click it to move that student to the next team (there are six colours, and the number in the box beside Make teams is how many it cycles through). **Make teams** splits the students who are online in the chosen classes into that many teams at random, as even as it can; **Clear teams** takes them all off. Teams are kept in `<world>/dashboard/teams.json`, so they last across restarts, and a student's name tag takes their team's colour.
+- **Capture the flag.** Choose one class, then **Start flag game**. Each team that has students in the class gets a base in the class's PvP area, 60 blocks out from the middle, with its flag on a pole and a tall coloured beam above it. Team members are sent to their bases. Punch another team's flag to take it, and carry it to your own base while your own flag is home to score. Hitting a player on another team does no damage: it sends them back to their own base, and a flag they carried goes home. A carrier who dies or leaves also sends the flag home. First team to the goal wins, or **Stop** ends it. The scores show under the controls.
+- Nothing costs a student health, and the game is kept in memory, so a server restart ends it and removes any flags left standing.
+
 ### In the game page: the side pane and the sound switch
 
 Two more options connect the dashboard to the browser game page (`luanti-wasm`'s `classroom.html`):

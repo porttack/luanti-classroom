@@ -38,6 +38,31 @@ export function checkCommand(body) {
       if (body.place !== 'plot' && body.place !== 'ocean') return { error: 'bad place' };
       return { cmd: { cmd: 'visit', name: body.name, place: body.place } };
     }
+    case 'team_set': {
+      if (typeof body.name !== 'string' || !NAME.test(body.name)) return { error: 'bad name' };
+      if (!Number.isInteger(body.team) || body.team < 0 || body.team > 6) return { error: 'bad team' };
+      return { cmd: { cmd: 'team_set', name: body.name, team: body.team } };
+    }
+    case 'team_split': {
+      const c = className(body.class);
+      if (c === null) return { error: 'bad class' };
+      if (!Number.isInteger(body.count) || body.count < 2 || body.count > 6) return { error: 'bad team count' };
+      return { cmd: { cmd: 'team_split', class: c, count: body.count } };
+    }
+    case 'team_clear': {
+      const c = className(body.class);
+      if (c === null) return { error: 'bad class' };
+      return { cmd: { cmd: 'team_clear', class: c } };
+    }
+    case 'ctf_start': {
+      if (!isClass(body.class)) return { error: 'pick one class' };
+      const goal = body.goal === undefined ? 3 : body.goal;
+      if (!Number.isInteger(goal) || goal < 1 || goal > 20) return { error: 'bad goal' };
+      return { cmd: { cmd: 'ctf_start', class: body.class, goal } };
+    }
+    case 'ctf_stop':
+      if (!isClass(body.class)) return { error: 'pick one class' };
+      return { cmd: { cmd: 'ctf_stop', class: body.class } };
     case 'pause_class':
     case 'resume_class':
     case 'allow_class':

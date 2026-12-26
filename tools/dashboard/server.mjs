@@ -232,7 +232,7 @@ async function handle(req, res) {
     try { state = JSON.parse(text); } catch { return send(res, 503, { error: 'state file unreadable' }); }
     const age = Math.floor(Date.now() / 1000) - state.t;
     // The mod writes an empty list as null.
-    for (const k of ['players', 'not_online', 'results']) if (!Array.isArray(state[k])) state[k] = [];
+    for (const k of ['players', 'not_online', 'results', 'ctf', 'team_defs']) if (!Array.isArray(state[k])) state[k] = [];
     return send(res, 200, { ...state, age_s: age, stale: age > STALE_S, mute: settings.mute });
   }
   if (req.method === 'POST' && url.pathname === '/api/settings') {

@@ -38,6 +38,7 @@
   .status.paused { color: #f0a868; }
   .acts { flex: none; display: flex; gap: 3px; }
   .tiny { padding: 1px 6px; font-size: 12px; }
+  .teamdot { width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 1.5px solid #7f8a96; flex: none; }
   .icon { padding: 2px 3px; line-height: 0; }
   .icon svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   .cls { padding: 1px 8px; font-size: 12px; border-radius: 10px; }
@@ -76,6 +77,20 @@
       <button id="resumeall" class="tiny" type="button">Resume online</button>
       <select id="showsel" aria-label="Show" style="padding:1px 4px;font-size:12px"><option value="all">Everyone</option><option value="online">Online</option><option value="blocked">Blocked</option></select>
     </div>
+    <details id="teambox" class="row" style="display:block">
+      <summary style="cursor:pointer;font-size:12px">Teams, capture the flag</summary>
+      <div class="row" style="margin-top:4px">
+        <select id="tcount" aria-label="Number of teams" style="padding:1px 4px;font-size:12px"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+        <button id="tsplit" class="tiny" type="button" title="Split the students online in these classes into this many teams at random">Make teams</button>
+        <button id="tclear" class="tiny" type="button" title="Take everyone in these classes off their teams">Clear teams</button>
+      </div>
+      <div class="row" style="margin-top:4px">
+        <select id="cgoal" aria-label="Points to win" style="padding:1px 4px;font-size:12px" title="Points to win"><option>1</option><option>2</option><option selected>3</option><option>5</option><option>10</option></select>
+        <button id="cstart" class="tiny" type="button" title="Start capture the flag for the one class chosen above. Needs students on two or more teams.">Start flag game</button>
+        <button id="cstop" class="tiny warn" type="button" title="End the game for the chosen class">Stop</button>
+      </div>
+    </details>
+    <div id="ctfline" style="font-size:12px;padding:2px 0;color:#f0d27a" hidden></div>
     <div class="row">
       <label style="font-size:12px;display:flex;gap:5px;align-items:center" title="Turns the game sound off in every browser client. The desktop game is not affected.">
         <input type="checkbox" id="mute"> Sound off for everyone</label>
@@ -209,6 +224,7 @@ function render() {
   const nAllowed = inThese.filter((p) => shownAllowed(p)).length;
   const nPaused = inThese.filter((p) => p.paused).length;
   if (!(muteHold > Date.now())) $('mute').checked = state.mute === true;
+  renderCtf();
   $('count').textContent = nOn + ' on, ' + nAllowed + '/' + inThese.length + ' checked' + (nPaused ? ', ' + nPaused + ' paused' : '');
   $('msg').hidden = !state.stale && inThese.length > 0;
   $('msg').textContent = state.stale ? 'No update for ' + state.age_s + ' s. The server may be stopped.' : (inThese.length ? '' : 'No students on the roster.');
@@ -228,7 +244,17 @@ function render() {
       command({ cmd: cb.checked ? 'allow' : 'block', name: p.name });
     });
     const name = document.createElement('span'); name.className = 'name'; name.textContent = p.name; name.title = p.name;
-    label.append(cb, name);
+    const dot = document.createElement('button'); dot.type = 'button'; dot.className = 'teamdot';
+    const tdef = p.team > 0 && (state.team_defs || [])[p.team - 1];
+    dot.style.background = tdef ? tdef.color : 'transparent';
+    dot.title = tdef ? p.name + ' is on the ' + tdef.name + ' team. Click for the next team.' : p.name + ' has no team. Click to choose one.';
+    dot.setAttribute('aria-label', dot.title);
+    dot.addEventListener('click', (e) => {
+      e.preventDefault();
+      const n = parseInt($('tcount').value, 10) || 2;
+      command({ cmd: 'team_set', name: p.name, team: (p.team + 1) > n ? 0 : p.team + 1 });
+    });
+    label.append(cb, dot, name);
     if (p.computer != null) { const c = document.createElement('span'); c.className = 'comp'; c.textContent = '#' + p.computer; label.appendChild(c); }
     li.appendChild(label);
     // One short status: paused, idle, slow, or the area and ping. Nothing for a student who is not online.
@@ -285,6 +311,35 @@ async function refresh() {
 function start() { show('app'); refresh(); timer = setInterval(refresh, 2000); }
 function stop() { clearInterval(timer); timer = null; }
 
+function singleClass() { return !sel.all && sel.set.length === 1 ? sel.set[0] : null; }
+function renderCtf() {
+  const line = $('ctfline');
+  const games = state.ctf || [];
+  const defs = state.team_defs || [];
+  if (!games.length) { line.hidden = true; return; }
+  line.hidden = false;
+  line.textContent = games.map((g) => classLabel(g.class) + ': ' + (g.starting ? 'starting' : g.teams.map((t) => {
+    const who = g.carriers[String(t)];
+    return (defs[t - 1] ? defs[t - 1].name : t) + ' ' + g.score[String(t)] + (who ? ' (flag with ' + who + ')' : '');
+  }).join(', ') + ', first to ' + g.goal)).join(' | ');
+}
+$('tsplit').addEventListener('click', () => {
+  const n = parseInt($('tcount').value, 10);
+  if (confirm('Split the students online in ' + whereText() + ' into ' + n + ' teams? Their teams now are replaced.')) command({ cmd: 'team_split', class: classArg(), count: n });
+});
+$('tclear').addEventListener('click', () => {
+  if (confirm('Take everyone in ' + whereText() + ' off their teams?')) command({ cmd: 'team_clear', class: classArg() });
+});
+$('cstart').addEventListener('click', () => {
+  const c = singleClass();
+  if (c === null) { toast('Choose one class first', true); return; }
+  if (confirm('Start capture the flag for ' + classLabel(c) + '? Their teams are sent to their bases in the PvP area.')) command({ cmd: 'ctf_start', class: c, goal: parseInt($('cgoal').value, 10) });
+});
+$('cstop').addEventListener('click', () => {
+  const c = singleClass();
+  if (c === null) { toast('Choose one class first', true); return; }
+  command({ cmd: 'ctf_stop', class: c });
+});
 let muteHold = 0; // after a click, keep what was chosen until the server has caught up
 $('mute').addEventListener('change', async () => {
   muteHold = Date.now() + 3000;
