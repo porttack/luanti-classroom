@@ -19,6 +19,7 @@ A narrow page for the teacher: who is online, which class and area they are in, 
 - One line per student. Class buttons choose which classes the list and the buttons use; several can be on at once, and All is the default.
 - Three buttons, all limited to the chosen classes: Uncheck offline (turns Luanti time off for students who are not online), Uncheck all (off for everyone, and students online are removed, after a confirmation), and Check all. A filter shows everyone, only students online, or only students who are blocked.
 - **Pause.** A separate hold for students who are online. Pause holds a student in place and stops them placing or digging, with a banner that says why. It is the same hold as `/pause`, and it ends when you resume or the server restarts. Pause online and Resume online do it for the chosen classes.
+- **Pw** on each line clears that student's password, after a confirmation. They are signed out if online, and choose a new password at their next sign-in. Their plots, builds and privileges stay. Teachers and staff cannot be cleared this way. Until the student signs in again, anyone who types that name can claim it, so do it with the student standing in front of you.
 - A Hub button for one student, and a box to send a line of chat to everyone. (Removing a student is Block.)
 
 Teachers (anyone with the `server` privilege) are never blocked, paused, sent or kicked.

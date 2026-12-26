@@ -14,7 +14,7 @@ A server mod for classroom control. It runs on the server only, so the student M
 
 ## What it does
 
-**Who can join (roster).** Only names on your class list can join, so students can't create accounts of their own. A student on the list chooses their own password the first time they join. Staff can always join. If there's no list, anyone can join.
+**Who can join (roster).** Only names on your class list can join, so students can't create accounts of their own. A student on the list chooses their own password the first time they join. Staff can always join. A teacher can go on the list with a `t` instead of a class number (`MrBrown t`): no class, never a target of the dashboard buttons, and always allowed in. `t` does not give staff powers; those come from the `server` privilege. If a student forgets their password, the dashboard's Pw button clears it and they choose a new one at their next sign-in. If there's no list, anyone can join.
 
 **Where students can build (plots).** Each student has one plot and can place and dig only there. A plot is 20 blocks wide (east and west) around X = computer number × 20, and 100 blocks long (north and south), centered on the class row Z. With the default row Z = 50, it runs from Z = 0 to Z = 99. The long direction gives advanced students room to build big. Everything else is off limits to a student: other students' plots, the spawn area, open ground. A student who tries gets a message, and nothing changes. Staff are never limited. Explosions and mods aren't affected, so keep `mcl_explosions_griefing = false`.
 
@@ -44,7 +44,7 @@ To go back to the old behavior, where everything works except a list, set `class
 |---|---|---|
 | `/roster` | staff | Show the class list. |
 | `/roster list [CLASS]` | staff | The class list grouped by class number, or just one class. |
-| `/roster add NAME [computer] [cN]` | staff | Add a name, with a computer number and a class, for example `/roster add MariaC 12 c3`. |
+| `/roster add NAME [computer] [cN] [t]` | staff | Add a name, with a computer number and a class, for example `/roster add MariaC 12 c3`. Add `t` for a teacher: `/roster add MrBrown t`. |
 | `/roster class N NAME ...` | staff | Put one or more students in class N (0 to 10; 0 means no class). |
 | `/roster check` | staff | Lists computer numbers used by more than one student. They share a creative plot. |
 | `/roster remove NAME` | staff | Take a name off the list. |

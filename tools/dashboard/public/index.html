@@ -242,6 +242,13 @@ function render() {
       acts.append(pz, hub);
       li.appendChild(acts);
     }
+    const pw = document.createElement('button'); pw.type = 'button'; pw.className = 'tiny'; pw.textContent = 'Pw';
+    pw.title = 'Clear this student\u2019s password. They choose a new one at their next sign-in.';
+    pw.addEventListener('click', () => {
+      if (confirm('Clear the password for ' + p.name + '? They choose a new one at their next sign-in, and are signed out now if online.')) command({ cmd: 'reset_password', name: p.name });
+    });
+    const pwBox = li.querySelector('.acts') || (() => { const a = document.createElement('span'); a.className = 'acts'; li.appendChild(a); return a; })();
+    pwBox.appendChild(pw);
     ul.appendChild(li);
   }
   window.scrollTo(0, keepScroll);

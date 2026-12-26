@@ -8,6 +8,7 @@
 --   EricB 7        computer 7, in this world's default row (classroom_default_z)
 --   MariaC 12 100  computer 12, in the row at z = 100
 --   EricB 7 c3     computer 7, in class 3 (c0 or nothing: no class)
+--   MrBrown t      a teacher: no class, never a target of the dashboard, always allowed in
 --
 -- A class number (0 to 10) picks which copy of the survival and PvP worlds a student
 -- is sent to, so classes never touch each other's builds. See areas.lua.
@@ -29,7 +30,9 @@ return function(C)
 		local numbers = {}
 		for tok in rest:gmatch("%S+") do
 			local c = tok:match("^[cC](%d+)$")
-			if c then
+			if tok == "t" or tok == "T" then
+				e.teacher = true
+			elseif c then
 				e.class = tonumber(c)
 				if e.class > MAX_CLASS then
 					return nil, "class numbers go from 0 to " .. MAX_CLASS
@@ -39,6 +42,9 @@ return function(C)
 			else
 				return nil, "I don't understand '" .. tok .. "'"
 			end
+		end
+		if e.teacher and e.class ~= 0 then
+			return nil, "a teacher has no class number"
 		end
 		e.computer = numbers[1]
 		e.z = numbers[2] or default_z
@@ -96,6 +102,9 @@ return function(C)
 			if e.class and e.class > 0 then
 				line = line .. " c" .. e.class
 			end
+			if e.teacher then
+				line = line .. " t"
+			end
 			f:write(line .. "\n")
 		end
 		f:close()
@@ -112,6 +121,12 @@ return function(C)
 		return e and e.class or 0
 	end
 	C.max_class = MAX_CLASS
+	-- A teacher marked "t" in roster.txt. Not the same as staff: staff powers come from
+	-- the "server" privilege. The dashboard never targets a teacher.
+	C.is_teacher = function(name)
+		local e = roster[name]
+		return e ~= nil and e.teacher == true
+	end
 	-- Computer numbers used by more than one name. Two students on one computer
 	-- number share a creative plot.
 	C.roster_duplicates = function()
@@ -181,7 +196,7 @@ return function(C)
 	end
 
 	core.register_chatcommand("roster", {
-		params = "[list [CLASS] | add NAME [computer] [cN] | remove NAME | class N NAME... | check | reload]",
+		params = "[list [CLASS] | add NAME [computer] [cN] [t] | remove NAME | class N NAME... | check | reload]",
 		description = "Show or change the class list that controls who can join, and each student's class number",
 		privs = { server = true },
 		func = function(caller, param)
@@ -195,7 +210,7 @@ return function(C)
 				end
 				local groups, order = {}, {}
 				for _, n in ipairs(names) do
-					local c = roster[n].class
+					local c = roster[n].teacher and -1 or roster[n].class
 					if only == nil or c == only then
 						if not groups[c] then
 							groups[c] = {}
@@ -207,7 +222,7 @@ return function(C)
 				table.sort(order)
 				local out = { #names .. " names on the roster." }
 				for _, c in ipairs(order) do
-					out[#out + 1] = (c == 0 and "No class" or ("Class " .. c)) .. " (" .. #groups[c] .. "): " .. table.concat(groups[c], ", ")
+					out[#out + 1] = (c == -1 and "Teachers" or c == 0 and "No class" or ("Class " .. c)) .. " (" .. #groups[c] .. "): " .. table.concat(groups[c], ", ")
 				end
 				return true, table.concat(out, "\n")
 			elseif action == "reload" then

@@ -22,6 +22,7 @@
 --   {"id":"..","cmd":"resume_class", "class":N}
 --   {"id":"..","cmd":"allow",    "name":"NAME"}    Luanti time on for one student (see below)
 --   {"id":"..","cmd":"block",    "name":"NAME"}    off: they cannot join, and are removed if online
+--   {"id":"..","cmd":"reset_password", "name":"X"}  forget X's password (X chooses a new one at the next sign-in)
 --   {"id":"..","cmd":"allow_class", "class":N}     N = 0..10, or "all": every roster student in it
 --   {"id":"..","cmd":"block_class", "class":N}
 --   {"id":"..","cmd":"block_offline_class", "class":N}   block the ones not online
@@ -70,6 +71,20 @@ return function(C)
 		end
 	end
 
+	local store = core.get_mod_storage()
+	-- A student whose password was cleared gets their privileges back when they sign in again.
+	core.register_on_joinplayer(function(player)
+		local name = player:get_player_name()
+		local saved = store:get_string("privs_" .. name)
+		if saved ~= "" then
+			local privs = core.deserialize(saved)
+			if type(privs) == "table" then
+				core.set_player_privs(name, privs)
+			end
+			store:set_string("privs_" .. name, "")
+		end
+	end)
+
 	local function is_allowed(name)
 		local v = choices[name]
 		if v == nil then return default_allowed end
@@ -90,9 +105,14 @@ return function(C)
 		os.rename(tmp, allowed_path)
 	end
 
+	-- Staff, the server owner and teachers marked "t" in roster.txt: never a target.
+	local function untargeted(name)
+		return C.is_staff(name) or (C.is_teacher ~= nil and C.is_teacher(name))
+	end
+
 	-- Staff and the server owner always get in. Everyone else needs to be allowed.
 	core.register_on_prejoinplayer(function(name)
-		if name == core.settings:get("name") or C.is_staff(name) then
+		if name == core.settings:get("name") or untargeted(name) then
 			return
 		end
 		if not is_allowed(name) then
@@ -143,7 +163,7 @@ return function(C)
 			local info = core.get_player_information(name)
 			players[#players + 1] = {
 				name = name,
-				staff = C.is_staff(name),
+				staff = untargeted(name),
 				class = C.class_of(name),
 				computer = e and e.computer or nil,
 				area = area or "elsewhere",
@@ -161,7 +181,7 @@ return function(C)
 		end)
 		local not_online = {}
 		for _, name in ipairs(C.roster_names and C.roster_names() or {}) do
-			if not online[name] then
+			if not online[name] and not untargeted(name) then
 				local e = C.roster_get(name)
 				not_online[#not_online + 1] = { name = name, class = e.class or 0, computer = e.computer, allowed = is_allowed(name) }
 			end
@@ -208,7 +228,7 @@ return function(C)
 		if not player then
 			return nil, name .. " is not online"
 		end
-		if C.is_staff(name) then
+		if untargeted(name) then
 			return nil, name .. " is staff"
 		end
 		return player
@@ -248,7 +268,7 @@ return function(C)
 		local n = 0
 		for _, player in ipairs(core.get_connected_players()) do
 			local name = player:get_player_name()
-			if not C.is_staff(name) and in_classes(sel, name) then
+			if not untargeted(name) and in_classes(sel, name) then
 				fn(player, name)
 				n = n + 1
 			end
@@ -298,7 +318,7 @@ return function(C)
 		allow = function(cmd)
 			local name = cmd.name
 			if type(name) ~= "string" or not name:match("^[%w_-]+$") then return false, "bad name" end
-			if C.is_staff(name) then return false, name .. " is staff" end
+			if untargeted(name) then return false, name .. " is staff" end
 			choices[name] = true
 			save_choices()
 			return true, name .. " allowed"
@@ -306,7 +326,7 @@ return function(C)
 		block = function(cmd)
 			local name = cmd.name
 			if type(name) ~= "string" or not name:match("^[%w_-]+$") then return false, "bad name" end
-			if C.is_staff(name) then return false, name .. " is staff" end
+			if untargeted(name) then return false, name .. " is staff" end
 			choices[name] = false
 			save_choices()
 			C.state.paused[name] = nil
@@ -320,7 +340,7 @@ return function(C)
 			if class == nil then return false, "bad class" end
 			local n = 0
 			for _, name in ipairs(C.roster_names()) do
-				if in_classes(class, name) and not C.is_staff(name) then
+				if in_classes(class, name) and not untargeted(name) then
 					choices[name] = true
 					n = n + 1
 				end
@@ -333,7 +353,7 @@ return function(C)
 			if class == nil then return false, "bad class" end
 			local n = 0
 			for _, name in ipairs(C.roster_names()) do
-				if in_classes(class, name) and not C.is_staff(name) then
+				if in_classes(class, name) and not untargeted(name) then
 					choices[name] = false
 					C.state.paused[name] = nil
 					if core.get_player_by_name(name) then
@@ -350,7 +370,7 @@ return function(C)
 			if class == nil then return false, "bad class" end
 			local n = 0
 			for _, name in ipairs(C.roster_names()) do
-				if in_classes(class, name) and not C.is_staff(name) and not core.get_player_by_name(name) then
+				if in_classes(class, name) and not untargeted(name) and not core.get_player_by_name(name) then
 					choices[name] = false
 					C.state.paused[name] = nil
 					n = n + 1
@@ -358,6 +378,27 @@ return function(C)
 			end
 			save_choices()
 			return true, n .. " offline blocked"
+		end,
+		-- Forget a student's password. They choose a new one the next time they sign in.
+		-- Only roster students, never staff or teachers. Their plots and builds stay.
+		reset_password = function(cmd)
+			local name = cmd.name
+			if type(name) ~= "string" or not name:match("^[%w_-]+$") then return false, "bad name" end
+			if untargeted(name) then return false, name .. " is staff" end
+			if not C.roster_get(name) then return false, name .. " is not on the roster" end
+			local auth = core.get_auth_handler().get_auth(name)
+			if not auth then
+				return false, name .. " has not signed in yet"
+			end
+			-- Removing the account entry is what lets the next sign-in choose a password
+			-- (a blank password hash is not accepted by the game). It also drops the
+			-- privileges, so keep them and put them back at the next join.
+			store:set_string("privs_" .. name, core.serialize(auth.privileges or {}))
+			if core.get_player_by_name(name) then
+				core.kick_player(name, "Your password was cleared. Sign in again and choose a new one.")
+			end
+			core.remove_player_auth(name)
+			return true, name .. " password cleared"
 		end,
 		hub = function(cmd)
 			local player, err = student(cmd.name)

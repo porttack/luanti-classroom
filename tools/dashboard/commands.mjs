@@ -29,6 +29,7 @@ export function checkCommand(body) {
     case 'block':
     case 'hub':
     case 'kick':
+    case 'reset_password':
       if (typeof body.name !== 'string' || !NAME.test(body.name)) return { error: 'bad name' };
       return { cmd: { cmd: body.cmd, name: body.name } };
     case 'pause_class':
