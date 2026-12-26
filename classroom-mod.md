@@ -108,7 +108,7 @@ Run on the server Mac. This is for the world on port 30000. Use `data2` and `lua
 ```
 cd ~/luanti
 mkdir -p data/mods/classroom
-for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua areas.lua portals.lua ocean.lua pregen.lua mobs.lua limits.lua telemetry.lua mod.conf; do
+for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua areas.lua portals.lua ocean.lua pregen.lua mobs.lua limits.lua telemetry.lua dashboard.lua mod.conf; do
   curl -L -o data/mods/classroom/$f https://luanti-classroom.porttack.com/mod/classroom/$f
 done
 grep -q "load_mod_classroom" data/worlds/world/world.mt || echo "load_mod_classroom = true" >> data/worlds/world/world.mt
@@ -127,7 +127,7 @@ For the second world:
 ```
 cd ~/luanti
 mkdir -p data2/mods/classroom
-for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua areas.lua portals.lua ocean.lua pregen.lua mobs.lua limits.lua telemetry.lua mod.conf; do
+for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua areas.lua portals.lua ocean.lua pregen.lua mobs.lua limits.lua telemetry.lua dashboard.lua mod.conf; do
   curl -L -o data2/mods/classroom/$f https://luanti-classroom.porttack.com/mod/classroom/$f
 done
 grep -q "load_mod_classroom" data2/worlds/world/world.mt || echo "load_mod_classroom = true" >> data2/worlds/world/world.mt
@@ -161,6 +161,7 @@ These all go in `data/main-config/minetest.conf` (or `data2/...`), and need a re
 | `classroom_lag_watch` | true | The lag watcher: when the server lags and there are hostile mobs, it removes them and turns spawning off until it recovers. `false` turns it off. |
 | `classroom_lag_high`, `classroom_lag_ok`, `classroom_lag_min_players` | 0.4, 0.15, 4 | Seconds of lag that trip the watcher, seconds that count as recovered, and the fewest players online for it to act. |
 | `classroom_telemetry_interval` | 30 | Seconds between `TELEMETRY` lines in the server log (players, lag, step time, entities, memory). Names are never written. `0` turns it off. See [telemetry](/telemetry/). |
+| `classroom_dashboard_interval` | 2 | Seconds between writes of the teacher dashboard's state file (`<world>/dashboard/state.json`, which holds student names). `0` turns the dashboard off. See [dashboard](/dashboard/). |
 | `classroom_plots` | true | Set to `false` to switch plots off, for a world where students need to dig anywhere, such as a [survival world](/survival-world/). The roster, the lock and the other tools still work. |
 | `classroom_item_mode` | `allowlist` | `allowlist`: students can use only the allowed items. `blocklist`: everything works except the never-allowed list (for survival). `off`: no item rules. |
 | `classroom_allowed_items` | `group:building_block` | What counts as allowed in allowlist mode. Item names and `group:` entries, separated by commas. Add `group:deco_block` for decorations. |

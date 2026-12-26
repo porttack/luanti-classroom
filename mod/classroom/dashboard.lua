@@ -1,0 +1,297 @@
+-- SPDX-License-Identifier: GPL-3.0-or-later
+-- Copyright (C) 2026 Eric Brown
+
+-- classroom dashboard: the server side of the teacher dashboard (tools/dashboard).
+--
+-- A mod cannot open a port, so it talks to the dashboard program through two files in
+-- <world>/dashboard/:
+--
+--   state.json      written here every few seconds: who is online, where, how they are doing,
+--                   and the roster names who are not online
+--   commands.jsonl  written by the dashboard, one JSON object per line, read here
+--
+-- The state file holds student names. It stays in the world folder, which is not in a repo,
+-- and the dashboard shows it only to a teacher who has signed in.
+--
+-- Only these commands are accepted. Anything else is ignored and logged. Staff are never
+-- the target of one.
+--
+--   {"id":"..","cmd":"pause",    "name":"NAME"}    hold one student and lock building (the /pause banner)
+--   {"id":"..","cmd":"resume",   "name":"NAME"}
+--   {"id":"..","cmd":"pause_class",  "class":N}    N = 0..10, or "all"
+--   {"id":"..","cmd":"resume_class", "class":N}
+--   {"id":"..","cmd":"hub",      "name":"NAME"}    send one student to the hub
+--   {"id":"..","cmd":"kick",     "name":"NAME"}
+--   {"id":"..","cmd":"say",      "text":"..."}     a line of chat to everyone, from the teacher
+--
+-- Paused students stay paused until resumed or the server restarts, as with /pause.
+--
+--   classroom_dashboard_interval = 2    seconds between state files; 0 turns the dashboard off
+
+return function(C)
+	local INTERVAL = tonumber(core.settings:get("classroom_dashboard_interval")) or 2
+	if INTERVAL <= 0 then
+		return
+	end
+
+	local dir = core.get_worldpath() .. "/dashboard"
+	core.mkdir(dir)
+	local state_path = dir .. "/state.json"
+	local commands_path = dir .. "/commands.jsonl"
+
+	-- When each student last did something: moved, or pressed a control.
+	local last_pos, last_active = {}, {}
+	local function note_activity(player, now)
+		local name = player:get_player_name()
+		local pos = player:get_pos()
+		local ctl = player:get_player_control()
+		local moved = not last_pos[name] or vector.distance(pos, last_pos[name]) > 0.2
+		local pressed = ctl.up or ctl.down or ctl.left or ctl.right or ctl.jump
+			or ctl.aux1 or ctl.sneak or ctl.dig or ctl.place
+		if moved or pressed or not last_active[name] then
+			last_active[name] = now
+		end
+		last_pos[name] = pos
+	end
+
+	core.register_on_leaveplayer(function(player)
+		local name = player:get_player_name()
+		last_pos[name], last_active[name] = nil, nil
+	end)
+
+	-- The results of recent commands, so the page can say what happened. Newest last.
+	local results = {}
+	local function result(id, ok, text)
+		results[#results + 1] = { id = id, ok = ok, text = text }
+		while #results > 20 do
+			table.remove(results, 1)
+		end
+	end
+
+	local function snapshot()
+		local now = os.time()
+		local players, online = {}, {}
+		for _, player in ipairs(core.get_connected_players()) do
+			local name = player:get_player_name()
+			note_activity(player, now)
+			online[name] = true
+			local e = C.roster_get(name)
+			local pos = player:get_pos()
+			local area = C.region_of and C.region_of(pos) or nil
+			local info = core.get_player_information(name)
+			players[#players + 1] = {
+				name = name,
+				staff = C.is_staff(name),
+				class = C.class_of(name),
+				computer = e and e.computer or nil,
+				area = area or "elsewhere",
+				ping_ms = info and info.avg_rtt and math.floor(info.avg_rtt * 1000) or nil,
+				idle_s = now - (last_active[name] or now),
+				paused = C.state.paused[name] == true,
+			}
+		end
+		table.sort(players, function(a, b)
+			if a.staff ~= b.staff then return a.staff end
+			if a.class ~= b.class then return a.class < b.class end
+			if (a.computer or 1e9) ~= (b.computer or 1e9) then return (a.computer or 1e9) < (b.computer or 1e9) end
+			return a.name < b.name
+		end)
+		local not_online = {}
+		for _, name in ipairs(C.roster_names and C.roster_names() or {}) do
+			if not online[name] then
+				local e = C.roster_get(name)
+				not_online[#not_online + 1] = { name = name, class = e.class or 0, computer = e.computer }
+			end
+		end
+		return {
+			t = now,
+			server = {
+				players = #players,
+				lag_max = core.get_server_max_lag() or 0,
+				uptime = math.floor(core.get_server_uptime()),
+				frozen = C.state.frozen,
+				locked = C.state.locked,
+			},
+			max_class = C.max_class,
+			players = players,
+			not_online = not_online,
+			results = results,
+		}
+	end
+
+	local function write_state()
+		local text = core.write_json(snapshot())
+		if not text then
+			return
+		end
+		-- Write beside it and rename, so the dashboard never reads half a file.
+		local tmp = state_path .. ".tmp"
+		local f = io.open(tmp, "w")
+		if not f then
+			return
+		end
+		f:write(text)
+		f:close()
+		os.rename(tmp, state_path)
+	end
+
+	-- A student who may be the target of a command: online and not staff.
+	local function student(name)
+		if type(name) ~= "string" then
+			return nil, "no name"
+		end
+		local player = core.get_player_by_name(name)
+		if not player then
+			return nil, name .. " is not online"
+		end
+		if C.is_staff(name) then
+			return nil, name .. " is staff"
+		end
+		return player
+	end
+
+	local function each_in_class(class, fn)
+		local n = 0
+		for _, player in ipairs(core.get_connected_players()) do
+			local name = player:get_player_name()
+			if not C.is_staff(name) and (class == "all" or C.class_of(name) == class) then
+				fn(player, name)
+				n = n + 1
+			end
+		end
+		return n
+	end
+
+	local function class_arg(c)
+		if c == "all" then
+			return "all"
+		end
+		if type(c) == "number" and c % 1 == 0 and c >= 0 and c <= C.max_class then
+			return c
+		end
+		return nil
+	end
+
+	local function set_paused(player, name, on)
+		C.state.paused[name] = on or nil
+		C.apply_player(player)
+	end
+
+	local handlers = {
+		pause = function(cmd)
+			local player, err = student(cmd.name)
+			if not player then return false, err end
+			set_paused(player, cmd.name, true)
+			return true, cmd.name .. " paused"
+		end,
+		resume = function(cmd)
+			-- A student who left stays in the table until resumed, so allow offline names here.
+			local name = cmd.name
+			if type(name) ~= "string" then return false, "no name" end
+			C.state.paused[name] = nil
+			local player = core.get_player_by_name(name)
+			if player then C.apply_player(player) end
+			return true, name .. " resumed"
+		end,
+		pause_class = function(cmd)
+			local class = class_arg(cmd.class)
+			if class == nil then return false, "bad class" end
+			local n = each_in_class(class, function(p, name) set_paused(p, name, true) end)
+			return true, n .. " paused"
+		end,
+		resume_class = function(cmd)
+			local class = class_arg(cmd.class)
+			if class == nil then return false, "bad class" end
+			local n = each_in_class(class, function(p, name) set_paused(p, name, false) end)
+			-- Also clear students who are paused but offline, in this class.
+			for name in pairs(C.state.paused) do
+				if not core.get_player_by_name(name) and (class == "all" or C.class_of(name) == class) then
+					C.state.paused[name] = nil
+				end
+			end
+			return true, n .. " resumed"
+		end,
+		hub = function(cmd)
+			local player, err = student(cmd.name)
+			if not player then return false, err end
+			C.go_home(player, "The teacher sent you to the hub.")
+			return true, cmd.name .. " sent to the hub"
+		end,
+		kick = function(cmd)
+			local player, err = student(cmd.name)
+			if not player then return false, err end
+			core.kick_player(cmd.name, "The teacher removed you from the server.")
+			return true, cmd.name .. " removed"
+		end,
+		say = function(cmd)
+			local text = cmd.text
+			if type(text) ~= "string" or text:match("^%s*$") then return false, "no text" end
+			text = text:sub(1, 200):gsub("[%c]", " ")
+			core.chat_send_all(core.colorize("#ffdd55", "Teacher: " .. text))
+			return true, "sent"
+		end,
+	}
+
+	-- Read what the dashboard has added since last time. The first read after the server
+	-- starts skips what is already there, so old commands are never run again.
+	local offset
+	local function read_commands()
+		local f = io.open(commands_path, "r")
+		if not f then
+			offset = offset or 0
+			return
+		end
+		local size = f:seek("end")
+		if offset == nil or offset > size then
+			offset = size
+			f:close()
+			return
+		end
+		f:seek("set", offset)
+		local chunk = f:read("*a") or ""
+		f:close()
+		-- Only whole lines. A partly written last line waits for next time.
+		local whole = chunk:match("^(.*\n)") or ""
+		offset = offset + #whole
+		for line in whole:gmatch("[^\n]+") do
+			local cmd = core.parse_json(line)
+			if type(cmd) ~= "table" or type(cmd.id) ~= "string" then
+				core.log("warning", "[classroom] dashboard: ignored a line that is not a command")
+			else
+				local h = handlers[cmd.cmd]
+				if not h then
+					core.log("warning", "[classroom] dashboard: ignored an unknown command")
+					result(cmd.id, false, "unknown command")
+				else
+					local ok, did, text = pcall(h, cmd)
+					if not ok then
+						core.log("warning", "[classroom] dashboard: command failed: " .. tostring(did))
+						result(cmd.id, false, "failed")
+					else
+						core.log("action", string.format("[classroom] dashboard: %s %s", cmd.cmd,
+							did and "ok" or "refused"))
+						result(cmd.id, did, text)
+					end
+				end
+			end
+		end
+	end
+
+	-- Commands are looked for twice a second so a button feels immediate. The state is written
+	-- every INTERVAL seconds.
+	local cmd_timer, state_timer = 0, INTERVAL
+	core.register_globalstep(function(dt)
+		cmd_timer = cmd_timer + dt
+		state_timer = state_timer + dt
+		if cmd_timer >= 0.5 then
+			cmd_timer = 0
+			read_commands()
+		end
+		if state_timer >= INTERVAL then
+			state_timer = 0
+			write_state()
+		end
+	end)
+
+	core.log("action", "[classroom] dashboard files in " .. dir)
+end

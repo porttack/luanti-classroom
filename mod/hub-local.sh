@@ -94,7 +94,7 @@ load_mod_classroom = true
 EOF
 fi
 mkdir -p "$world/worldmods/classroom"
-for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua areas.lua portals.lua ocean.lua pregen.lua mobs.lua limits.lua telemetry.lua mod.conf; do
+for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua areas.lua portals.lua ocean.lua pregen.lua mobs.lua limits.lua telemetry.lua dashboard.lua mod.conf; do
   curl -fsSL -o "$world/worldmods/classroom/$f" "$base/classroom/$f" || { echo "Could not download $f from $base."; exit 1; }
 done
 echo "Installed the classroom mod."

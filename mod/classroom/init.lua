@@ -20,6 +20,7 @@
 --   portals.lua  the hub platform, the portals, and walking through them
 --   limits.lua   students can place and use only building blocks (an allowlist)
 --   telemetry.lua  a line in the log every 30 seconds with the server's load, for working out a bad class afterwards
+--   dashboard.lua  who is online, written to a file for the teacher dashboard, and the few commands it may send back
 --
 -- Staff are never frozen or locked. Staff means any account with the "server"
 -- privilege. The server owner has it automatically, and you can give it to another
@@ -27,7 +28,7 @@
 -- The commands need the same privilege, so students cannot use them.
 -- State resets to "unlocked and unfrozen" whenever the server restarts.
 
-local state = { frozen = false, locked = false }
+local state = { frozen = false, locked = false, paused = {} } -- paused: student name -> true (see dashboard.lua)
 local anchors = {}  -- player name -> invisible entity holding that player
 local huds = {}     -- player name -> banner HUD id
 
@@ -51,6 +52,7 @@ dofile(modpath .. "/pregen.lua")(C)
 dofile(modpath .. "/mobs.lua")(C)
 dofile(modpath .. "/limits.lua")(C)
 dofile(modpath .. "/telemetry.lua")(C)
+dofile(modpath .. "/dashboard.lua")(C)
 
 -- An invisible entity that a frozen player is attached to. An attached player
 -- cannot walk, jump or fly, but can still look around.
@@ -89,12 +91,14 @@ local function unfreeze_player(player)
 	anchors[name] = nil
 end
 
-local function banner_text()
-	if state.frozen and state.locked then
+local function banner_text(name)
+	local frozen = state.frozen or state.paused[name]
+	local locked = state.locked or state.paused[name]
+	if frozen and locked then
 		return "PAUSED. Hands off the computer, eyes up."
-	elseif state.frozen then
+	elseif frozen then
 		return "Frozen. Eyes up."
-	elseif state.locked then
+	elseif locked then
 		return "Building is locked. Eyes up."
 	end
 end
@@ -105,7 +109,7 @@ local function update_banner(player)
 		player:hud_remove(huds[name])
 		huds[name] = nil
 	end
-	local text = banner_text()
+	local text = banner_text(name)
 	if text and not is_staff(name) then
 		huds[name] = player:hud_add({
 			hud_elem_type = "text",
@@ -120,14 +124,20 @@ local function update_banner(player)
 	end
 end
 
+-- One student: held and bannered if the whole class is frozen or if this student is paused.
+function C.apply_player(player)
+	local name = player:get_player_name()
+	if state.frozen or state.paused[name] then
+		freeze_player(player)
+	else
+		unfreeze_player(player)
+	end
+	update_banner(player)
+end
+
 local function apply_all()
 	for _, player in ipairs(core.get_connected_players()) do
-		if state.frozen then
-			freeze_player(player)
-		else
-			unfreeze_player(player)
-		end
-		update_banner(player)
+		C.apply_player(player)
 	end
 end
 
@@ -142,7 +152,7 @@ end
 local old_is_protected = core.is_protected
 function core.is_protected(pos, name)
 	if name and name ~= "" then
-		if state.locked and not is_staff(name) then
+		if (state.locked or state.paused[name]) and not is_staff(name) then
 			return true
 		end
 		if not C.can_build(pos, name) then
@@ -223,10 +233,7 @@ core.register_on_joinplayer(function(player)
 	core.after(1, function()
 		local p = core.get_player_by_name(name)
 		if p then
-			if state.frozen then
-				freeze_player(p)
-			end
-			update_banner(p)
+			C.apply_player(p)
 		end
 	end)
 end)

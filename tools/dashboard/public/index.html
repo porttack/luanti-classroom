@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Lab dashboard</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-width: 220px; font: 14px/1.35 system-ui, sans-serif; background: #14181c; color: #e8e8e8; }
+  header { position: sticky; top: 0; z-index: 2; background: #1b2025; padding: 8px 10px; border-bottom: 1px solid #333c45; }
+  h1 { margin: 0 0 6px; font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 6px; }
+  h1 .dot { width: 9px; height: 9px; border-radius: 50%; background: #5cb85c; flex: none; }
+  h1 .dot.stale { background: #d9534f; }
+  h1 .count { margin-left: auto; font-weight: 400; color: #9aa5b0; font-size: 13px; }
+  .row { display: flex; gap: 6px; margin-top: 6px; }
+  select, input[type=text], input[type=password], button {
+    font: inherit; color: inherit; background: #232a31; border: 1px solid #424c56; border-radius: 4px; padding: 5px 7px;
+  }
+  select, input[type=text], input[type=password] { flex: 1; min-width: 0; }
+  button { cursor: pointer; }
+  button:hover { background: #2d363e; }
+  button.warn { border-color: #8a5a2b; }
+  button.danger { border-color: #8a2b2b; }
+  button.main { background: #3d78b8; border-color: #3d78b8; color: #fff; }
+  .all { display: flex; gap: 6px; }
+  .all button { flex: 1; }
+  #list { list-style: none; margin: 0; padding: 0; }
+  #list li { padding: 6px 10px; border-bottom: 1px solid #262d34; }
+  #list li.paused { background: #2b2420; }
+  .line1 { display: flex; align-items: center; gap: 7px; }
+  .line1 label { display: flex; align-items: center; gap: 7px; flex: 1; min-width: 0; cursor: pointer; }
+  .line1 .name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .line1 .comp { color: #9aa5b0; font-size: 12px; }
+  .line2 { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 3px 0 0 24px; font-size: 12px; color: #9aa5b0; }
+  .chip { background: #262d34; border-radius: 9px; padding: 0 7px; }
+  .chip.idle { background: #4a3d1c; color: #f0d27a; }
+  .chip.slow { background: #4a2626; color: #f0a8a8; }
+  .tiny { padding: 1px 6px; font-size: 12px; }
+  .acts { margin-left: auto; display: flex; gap: 4px; }
+  h2 { margin: 0; padding: 8px 10px 4px; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: #8d99a5; font-weight: 600; }
+  #offline li { color: #8d99a5; font-size: 13px; padding: 3px 10px; border: 0; }
+  details summary { padding: 8px 10px; cursor: pointer; color: #8d99a5; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; }
+  #toast { min-height: 18px; padding: 4px 10px; font-size: 12px; color: #9fd8a0; }
+  #toast.bad { color: #f0a8a8; }
+  #login { padding: 18px 12px; }
+  #login h1 { margin-bottom: 12px; font-size: 17px; }
+  #loginmsg { color: #f0a8a8; min-height: 18px; font-size: 13px; margin-top: 8px; }
+  [hidden] { display: none !important; }
+  .empty { padding: 14px 10px; color: #8d99a5; }
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <h1>Build Lab dashboard</h1>
+  <form id="loginform">
+    <input type="password" id="pw" autocomplete="current-password" placeholder="Teacher password" required>
+    <div class="row"><button class="main" style="flex:1" type="submit">Sign in</button></div>
+    <div id="loginmsg" role="alert"></div>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <h1><span class="dot" id="dot"></span><span id="title">Build Lab</span><span class="count" id="count"></span></h1>
+    <div class="row">
+      <select id="classsel" aria-label="Class"></select>
+    </div>
+    <div class="row all">
+      <button id="pauseall" class="warn" type="button">Pause class</button>
+      <button id="resumeall" type="button">Resume class</button>
+    </div>
+    <form class="row" id="sayform">
+      <input type="text" id="saytext" maxlength="200" placeholder="Message to everyone">
+      <button type="submit">Send</button>
+    </form>
+  </header>
+  <div id="toast" role="status"></div>
+  <div id="msg" class="empty" hidden></div>
+  <ul id="list"></ul>
+  <details id="offdetails">
+    <summary id="offsum">Not online</summary>
+    <ul id="offline" style="list-style:none;margin:0;padding:0 0 10px"></ul>
+  </details>
+  <div style="padding:10px"><button id="logout" class="tiny" type="button">Sign out</button></div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const AREAS = { hub: 'hub', creative: 'creative', survival: 'survival', pvp: 'pvp', museum: 'museum', ocean: 'ocean', elsewhere: 'elsewhere' };
+let state = null;
+let timer = null;
+let classChoice = localStorage.getItem('dash_class') || 'all';
+
+async function api(path, body) {
+  const opt = { headers: { 'X-Dashboard': '1' }, credentials: 'same-origin' };
+  if (body !== undefined) { opt.method = 'POST'; opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(body); }
+  const r = await fetch(path, opt);
+  let data = {};
+  try { data = await r.json(); } catch {}
+  return { status: r.status, data };
+}
+
+function show(which) {
+  $('login').hidden = which !== 'login';
+  $('app').hidden = which !== 'app';
+}
+
+function toast(text, bad) {
+  const el = $('toast');
+  el.textContent = text || '';
+  el.className = bad ? 'bad' : '';
+  clearTimeout(toast.t);
+  if (text) toast.t = setTimeout(() => { el.textContent = ''; }, 4000);
+}
+
+function classLabel(c) { return c === 0 ? 'No class' : 'Class ' + c; }
+function inClass(p) { return classChoice === 'all' || String(p.class) === classChoice; }
+
+function idleText(s) {
+  if (s < 60) return null;
+  const m = Math.floor(s / 60);
+  return m < 60 ? 'idle ' + m + 'm' : 'idle ' + Math.floor(m / 60) + 'h';
+}
+
+function chip(text, cls) {
+  const s = document.createElement('span');
+  s.className = 'chip' + (cls ? ' ' + cls : '');
+  s.textContent = text;
+  return s;
+}
+
+async function command(cmd) {
+  const r = await api('/api/command', cmd);
+  if (r.status === 401) { stop(); show('login'); return; }
+  if (r.status !== 200) { toast(r.data.error || 'Not sent', true); return; }
+  toast('Sent');
+  setTimeout(refresh, 900);
+}
+
+function render() {
+  if (!state) return;
+  const dot = $('dot');
+  if (state.offline) {
+    dot.className = 'dot stale';
+    $('msg').hidden = false; $('msg').textContent = state.reason || 'No data.';
+    $('list').textContent = ''; $('count').textContent = '';
+    return;
+  }
+  dot.className = 'dot' + (state.stale ? ' stale' : '');
+  dot.title = state.stale ? 'No update for ' + state.age_s + ' s' : 'Live';
+  const students = state.players.filter((p) => !p.staff);
+  // Class chooser: every class that has anyone on the roster or online.
+  const classes = new Set([0]);
+  for (const p of students) classes.add(p.class);
+  for (const p of state.not_online) classes.add(p.class);
+  const sel = $('classsel');
+  const want = ['all', ...[...classes].sort((a, b) => a - b).map(String)];
+  if (sel.options.length !== want.length || [...sel.options].some((o, i) => o.value !== want[i])) {
+    sel.textContent = '';
+    for (const v of want) {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = v === 'all' ? 'All classes' : classLabel(Number(v));
+      sel.appendChild(o);
+    }
+  }
+  if (!want.includes(classChoice)) classChoice = 'all';
+  sel.value = classChoice;
+
+  const shown = students.filter(inClass);
+  const paused = shown.filter((p) => p.paused).length;
+  $('count').textContent = shown.length + ' online' + (paused ? ', ' + paused + ' paused' : '');
+  $('msg').hidden = !state.stale && students.length > 0;
+  $('msg').textContent = state.stale ? 'No update for ' + state.age_s + ' s. The server may be stopped.' : (students.length ? '' : 'No students online.');
+
+  const ul = $('list');
+  ul.textContent = '';
+  for (const p of shown) {
+    const li = document.createElement('li');
+    if (p.paused) li.className = 'paused';
+    const l1 = document.createElement('div'); l1.className = 'line1';
+    const label = document.createElement('label');
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = !p.paused;
+    cb.title = p.paused ? 'Paused. Tick to let them play.' : 'Playing. Untick to pause.';
+    cb.addEventListener('change', () => command({ cmd: cb.checked ? 'resume' : 'pause', name: p.name }));
+    const name = document.createElement('span'); name.className = 'name'; name.textContent = p.name;
+    label.append(cb, name);
+    if (p.computer != null) { const c = document.createElement('span'); c.className = 'comp'; c.textContent = '#' + p.computer; label.appendChild(c); }
+    const acts = document.createElement('span'); acts.className = 'acts';
+    const hub = document.createElement('button'); hub.type = 'button'; hub.className = 'tiny'; hub.textContent = 'Hub'; hub.title = 'Send to the hub';
+    hub.addEventListener('click', () => command({ cmd: 'hub', name: p.name }));
+    const kick = document.createElement('button'); kick.type = 'button'; kick.className = 'tiny danger'; kick.textContent = 'Kick';
+    kick.addEventListener('click', () => { if (confirm('Remove ' + p.name + ' from the server?')) command({ cmd: 'kick', name: p.name }); });
+    acts.append(hub, kick);
+    l1.append(label, acts);
+    const l2 = document.createElement('div'); l2.className = 'line2';
+    l2.appendChild(chip(AREAS[p.area] || p.area));
+    if (p.ping_ms != null) l2.appendChild(chip(p.ping_ms + ' ms', p.ping_ms > 400 ? 'slow' : ''));
+    const idle = idleText(p.idle_s); if (idle) l2.appendChild(chip(idle, 'idle'));
+    if (p.paused) l2.appendChild(chip('paused'));
+    li.append(l1, l2);
+    ul.appendChild(li);
+  }
+
+  const off = state.not_online.filter(inClass);
+  $('offsum').textContent = 'Not online (' + off.length + ')';
+  const ol = $('offline'); ol.textContent = '';
+  for (const p of off) {
+    const li = document.createElement('li');
+    li.textContent = p.name + (p.computer != null ? '  #' + p.computer : '') + (classChoice === 'all' ? '  ' + classLabel(p.class) : '');
+    ol.appendChild(li);
+  }
+  // The last result the server reported, if it was a refusal.
+  const bad = (state.results || []).filter((r) => !r.ok).pop();
+  if (bad && bad.id !== render.lastBad) { render.lastBad = bad.id; toast(bad.text || 'The server refused that', true); }
+}
+
+async function refresh() {
+  const r = await api('/api/state');
+  if (r.status === 401) { stop(); show('login'); return; }
+  if (r.status === 200) { state = r.data; render(); }
+}
+function start() { show('app'); refresh(); timer = setInterval(refresh, 2000); }
+function stop() { clearInterval(timer); timer = null; }
+
+$('classsel').addEventListener('change', (e) => { classChoice = e.target.value; localStorage.setItem('dash_class', classChoice); render(); });
+$('pauseall').addEventListener('click', () => {
+  const where = classChoice === 'all' ? 'every class' : classLabel(Number(classChoice));
+  if (confirm('Pause ' + where + '? Students are held in place and cannot build.')) {
+    command({ cmd: 'pause_class', class: classChoice === 'all' ? 'all' : Number(classChoice) });
+  }
+});
+$('resumeall').addEventListener('click', () => command({ cmd: 'resume_class', class: classChoice === 'all' ? 'all' : Number(classChoice) }));
+$('sayform').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const t = $('saytext').value.trim();
+  if (t) { command({ cmd: 'say', text: t }); $('saytext').value = ''; }
+});
+$('loginform').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const r = await api('/api/login', { password: $('pw').value });
+  $('pw').value = '';
+  if (r.status === 200) { $('loginmsg').textContent = ''; start(); }
+  else $('loginmsg').textContent = r.data.error || 'Could not sign in.';
+});
+$('logout').addEventListener('click', async () => { await api('/api/logout', {}); stop(); show('login'); });
+
+(async () => {
+  const r = await api('/api/state');
+  if (r.status === 401) show('login'); else start();
+})();
+</script>
+</body>
+</html>
