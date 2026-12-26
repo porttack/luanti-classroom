@@ -99,6 +99,9 @@ if (pingMs) {
   const qq = (arr, p) => (arr.length ? arr[Math.min(arr.length - 1, Math.floor(p * arr.length))] : NaN);
   console.log(`  first 30 s after ready: ${early.length} probes, median ${qq(early, .5)} ms  p90 ${qq(early, .9)} ms  p99 ${qq(early, .99)} ms  max ${qq(early, 1)} ms`);
   console.log(`  after that:             ${settled.length} probes, median ${qq(settled, .5)} ms  p90 ${qq(settled, .9)} ms  p99 ${qq(settled, .99)} ms  max ${qq(settled, 1)} ms`);
+  const bk = {};
+  for (const c of ready) (c.rtts || []).forEach((r, i) => { const b = Math.floor(c.rttSince[i] / 10000); (bk[b] ||= []).push(r); });
+  console.log("  by 10 s since each client's ready, median / p90 / max ms: " + Object.keys(bk).sort((x, y) => x - y).map(b => { const a = bk[b].sort((x, y) => x - y); return `${b * 10}s ${qq(a, .5)}/${qq(a, .9)}/${a[a.length - 1]}`; }).join("  "));
   const chb = ready.reduce((t, c) => t.map((v, i) => v + ((c.stats.rxByChannel || [0, 0, 0])[i])), [0, 0, 0]);
   console.log(`bytes received by channel: 0 ${(chb[0] / 1048576).toFixed(1)} MB, 1 ${(chb[1] / 1048576).toFixed(1)} MB, 2 ${(chb[2] / 1048576).toFixed(1)} MB`);
 }
