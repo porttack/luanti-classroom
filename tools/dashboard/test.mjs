@@ -1,6 +1,7 @@
 // Run:  node --test tools/dashboard/test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import { passwordMatches } from './gameauth.mjs';
 import { checkCommand } from './commands.mjs';
 import { hashPassword, checkPassword, Sessions, FailureLimit } from './auth.mjs';
@@ -63,15 +64,27 @@ test('failures: five in a minute block, then it clears', () => {
   assert.ok(!f.blocked('a'));
 });
 
-// A stored value made by a real game server (a throwaway test account).
-const STORED = '#1#xzXayw5gHpHFeZHJ5cmBxw#C8ryhiJgxhUntqyQdhvMzCgdSSwJsb3KXPwA15tFCRRXsr9njMHjw1OQD455VUtkQu732sTA6NvOU4VvrQrrXp/8hNvmaAeVw/jKNAZm0XyMEmGyDjXKh6WM9gbgeZ8PKZXqpWuZpJV8kPqwpvT6JpUXeAoFuOX1znbpC1fl/03bfMHkqVZE5xMdqIMIM3JNDsvI7vr5355GQdYOAN3LEy7BlyzA4NDhpr/QU1pRDPFbIRuBx1ofemFwlMz+OeGn1msRAqzcYTBb+okricYoqRf/0loTrpqXxByXw6spBUKheQ4CqfqVDEf0M+cWkUwf114Fymx9Q38hfbQNQPuaPg';
+// The value the game would store, worked out here a second way (Node's own Diffie-Hellman does
+// g^x mod N) for a password made up on each run, so no password-like text sits in the repo.
+function storedFor(name, password) {
+  const sha = (...parts) => crypto.createHash('sha256').update(Buffer.concat(parts)).digest();
+  const salt = crypto.randomBytes(16);
+  const x = sha(salt, sha(Buffer.from(name.toLowerCase() + ':' + password)));
+  const dh = crypto.createDiffieHellman(fs.readFileSync(new URL('./srp_n2048.hex', import.meta.url), 'utf8').trim(), 'hex', 2);
+  dh.setPrivateKey(x);
+  dh.generateKeys();
+  return '#1#' + salt.toString('base64') + '#' + dh.getPublicKey('base64');
+}
 test('game passwords: the right one matches, others do not', () => {
-  assert.equal(passwordMatches('Sy021', 'pw-Sy021', STORED), true);
-  assert.equal(passwordMatches('sy021', 'pw-Sy021', STORED), true); // the game lowercases the name
-  assert.equal(passwordMatches('Sy021', 'pw-sy021', STORED), false);
-  assert.equal(passwordMatches('Sy021', '', STORED), false);
-  assert.equal(passwordMatches('Sy021', 'pw-Sy021', ''), false);
-  assert.equal(passwordMatches('Sy021', 'pw-Sy021', '#1#abc'), false);
+  const right = 'a' + crypto.randomBytes(8).toString('hex');
+  const stored = storedFor('Sy021', right);
+  assert.equal(passwordMatches('Sy021', right, stored), true);
+  assert.equal(passwordMatches('sy021', right, stored), true); // the game lowercases the name
+  assert.equal(passwordMatches('Sy022', right, stored), false);
+  assert.equal(passwordMatches('Sy021', right.toUpperCase(), stored), false);
+  assert.equal(passwordMatches('Sy021', '', stored), false);
+  assert.equal(passwordMatches('Sy021', right, ''), false);
+  assert.equal(passwordMatches('Sy021', right, '#1#abc'), false);
 });
 
 // The demo: a pretend server for the page, on the static site.
