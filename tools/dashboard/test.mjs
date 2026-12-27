@@ -142,3 +142,13 @@ test('demo: blocking removes a student, and the checkbox brings them back', () =
   for (let i = 0; i < 6; i++) sim.tick(2);
   assert.ok(sim.state().players.some((p) => p.name === 'Pickle'));
 });
+
+test('demo: a page with a world beside the pane hears the commands', () => {
+  const sim = createSim({ random: seeded(5), t0: 1000 });
+  const heard = [];
+  sim.connect((b) => heard.push(b.cmd));
+  assert.equal(sim.handle('/api/command', { cmd: 'visit', name: 'Biscuit', place: 'plot' }).status, 200);
+  assert.equal(sim.handle('/api/command', { cmd: 'visit', name: 'Nobody', place: 'plot' }).status, 400);
+  sim.handle('/api/command', { cmd: 'hub', name: 'Pickle' });
+  assert.deepEqual(heard, ['visit', 'visit', 'hub']);
+});

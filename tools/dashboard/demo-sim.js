@@ -37,6 +37,7 @@
     let results = [];
     let nextId = 1;
     let mute = false;
+    let game = null; // set by connect(): a page with a real world beside the pane hears every command
 
     const find = (name) => students.find((s) => s.name === name);
     const inClass = (s, c) => c === 'all' || (Array.isArray(c) ? c.includes(s.class) : s.class === c);
@@ -115,6 +116,7 @@
     function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
     function command(b) {
+      if (game) game(b);
       const one = (fn) => { const s = find(b.name); if (!s) return { status: 400, data: { error: 'no such student' } }; fn(s); return { status: 200, data: { ok: true } }; };
       const many = (fn) => { for (const s of students) if (inClass(s, b.class)) fn(s); return { status: 200, data: { ok: true } }; };
       switch (b.cmd) {
@@ -130,7 +132,7 @@
         case 'block_class': return many((s) => { s.allowed = false; s.online = false; s.paused = false; });
         case 'block_offline_class': return many((s) => { if (!s.online) s.allowed = false; });
         case 'say': return { status: 200, data: { ok: true } };
-        case 'visit': return { status: 400, data: { error: 'The demo has no game to walk around in.' } };
+        case 'visit': return game ? one(() => {}) : { status: 400, data: { error: 'The demo has no game to walk around in.' } };
         case 'team_set': return one((s) => { s.team = b.team; });
         case 'team_clear': return many((s) => { s.team = 0; });
         case 'team_split': {
@@ -170,7 +172,7 @@
       return { status: 404, data: { error: 'not found' } };
     }
 
-    return { tick, state, handle, students };
+    return { tick, state, handle, students, connect(fn) { game = fn; } };
   }
 
   const api = { createSim };
@@ -178,7 +180,7 @@
   else {
     root.LuantiDemo = api;
     // In the page: answer /api/ calls from the pretend server, and let it move every two seconds.
-    const sim = createSim();
+    const sim = api.sim = createSim();
     setInterval(() => sim.tick(2), 2000);
     const realFetch = root.fetch.bind(root);
     root.fetch = (url, opt) => {
