@@ -29,9 +29,9 @@ This repo is public. No student names, credentials or anything about colleagues 
   `/dashboard/` through to the dashboard, so there is one port, one certificate warning
   and nothing extra to open. It needs a change in the proxy fork, and the proxy has to
   pass on each visitor's address so the wrong-password lockout stays per person.
-- [ ] **Publish the image.** The licence texts are in the image and `docker/THIRD-PARTY.md`
-  lists the parts. To publish: build for both processors, push to `ghcr.io/porttack`, and
-  attach the `sources` build (the engine and browser game source) to a release.
+- [ ] **Publish the image.** The workflow is written (Actions, "Classroom image", run by
+  hand). Rehearse it with "publish" unticked, run it for real, make the package public on
+  GitHub (that cannot be undone), then put the one-line `docker run` on the Docker page.
 - [ ] **Credits on the sign-in page.** Web players can read them at `/credits.txt`; add a
   link on the page (in the `luanti-wasm` fork).
 - [ ] **Licence notices for `luanti-demo`.** It serves the same browser game and game art, with
