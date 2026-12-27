@@ -7,7 +7,7 @@ permalink: /day-1/
 <!-- DRAFT NOTES (delete before publishing)
 Written from the conversation of 2026-12-02 and 2026-12-03 for a first run with about 50 to 60 students in 110 minutes. Nothing here has been run with students.
 - The enforcement ladder avoids taking the lab away as a punishment, to match the post's rule that the lab is never a reward or a punishment. Your call.
-- One spot per student from the computer number on the Mac (X = number times 20, Z set per class group), on /spots/. Two periods in one room need different Z values.
+- One spot per student from the computer number on the Mac (X = number times 50, Z set per class group), on /spots/. Two periods in one room need different Z values.
   I don't know what the terrain is along those coordinates at Y 150. Teleport there yourself first.
 - Everyone gets the teleport privilege so they can reach a spot in seconds. Flying alone is slow (about 4 blocks a second, as far as I can tell from the
   default settings). Teleport can also land them in rock or water. The whitelist moved out of Day 1 to the setup page, since you are doing it next week.
@@ -48,7 +48,7 @@ grep -n default_privs data/main-config/minetest.conf
 
 The active line should read `default_privs = interact, fly, teleport` (it's whatever you set before, plus `teleport`). If it doesn't, change it, then restart the server. Edit the line with `nano data/main-config/minetest.conf` and run `docker compose restart`. The privilege is only given to **new** accounts. Anyone who already has an account, such as `TestS`, needs it granted: `/grant TestS teleport` in chat.
 
-Then test as a student: press `T`, type `/teleport 140,150,50`, and press Enter. You should land in the air and fall to the ground. Try spots at both ends of the range.
+Then test as a student: press `T`, type `/teleport 350,150,50`, and press Enter. You should land in the air and fall to the ground. Try spots at both ends of the range.
 
 **Everything else:**
 
@@ -58,7 +58,7 @@ Then test as a student: press `T`, type `/teleport 140,150,50`, and press Enter.
 - Server Mac plugged in, lid open, `sudo pmset -a sleep 0` set, Docker Desktop running, `docker compose ps` shows `luanti`.
 - Write down the server's address (`ipconfig getifaddr en0` on the server Mac) and the port (`30000` for the first world, `30001` for a second one).
 - Put your teacher Mac on the same Wi-Fi network as the students. Join as `teacher`, type `/grantme all` once (the owner account doesn't get teleport, bring, rollback or time on its own), then `/time 6000`.
-- Teleport to a few spots in your row, such as X 20, 200 and 400 at Z 50. If a spot sits in water, mountains or a cliff, shift your row's Z (and the neighbor's) so the row lands on better ground.
+- Teleport to a few spots in your row, such as X 50, 500 and 1000 at Z 50. If a spot sits in water, mountains or a cliff, shift your row's Z (and the neighbor's) so the row lands on better ground.
 - Agree on Z values with every class that shares the world, and with your own other periods: each class group gets its own Z, such as 50 and 150. Students on the same Macs in two periods must not share a Z.
 - Check as a student on another Mac: creative blocks, flying, chat refused.
 - Every Mac needs a visible number (tape or a label). Neighbors by computer number are neighbors in the game, so students near each other in the room are near each other in the world. Write the computer number next to each student's name before class.
@@ -72,7 +72,7 @@ Then test as a student: press `T`, type `/teleport 140,150,50`, and press Enter.
 > **Your name:** first name and last initial, like **EricB**
 > **Use Join Game. Not Singleplayer.**
 > **Sound off.**
-> **Your spot:** X = your computer number x 20.   Z = ____ (this class).
+> **Your spot:** X = your computer number x 50.   Z = ____ (this class).
 > **Type:** /teleport X,150,Z
 
 Show the spot finder on the board, or hand out copies.

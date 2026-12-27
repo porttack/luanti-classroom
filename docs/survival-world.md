@@ -15,7 +15,7 @@ What's different from the build-lab worlds:
 
 - **Survival mode.** Students have to gather materials, craft and eat. Nothing is handed to them in a menu, and damage is on.
 - **Peaceful mobs only.** Animals appear, hostile ones don't. The mob limits are low, 40 in the world and 8 per player.
-- **No plots.** Plots would block students from digging anywhere but their own strip, which defeats survival. Everyone can dig anywhere. Treat anything built here as unprotected, and say so up front.
+- **No plots.** Plots would block students from digging anywhere but their own plot, which defeats survival. Everyone can dig anywhere. Treat anything built here as unprotected, and say so up front.
 - **Still controlled.** The classroom mod is installed, so `/freeze`, `/lock`, `/pause`, `/who` and the activity log work. Survival needs tools and food, so the item rule here is a short never-allowed list (spawn eggs, TNT, the lava bucket, mob spawners and bedrock) and not the building-blocks-only list from the other worlds, and explosions and mobs can't break blocks. Chat is still off, and the roster still decides who can join if you give the world one.
 
 This matches the "sandbox" idea in the [plan](/plan/): a place for free time that isn't graded, kept apart from the graded work so it can never be used as a reward or a punishment.

@@ -25,7 +25,7 @@ teacher cues. Print on one or two sheets. Eventually this belongs in learn with 
 
 ## My spot
 
-**X** = my computer number × 20 = ________    **Z** = ________ (from the board)
+**X** = my computer number × 50 = ________    **Z** = ________ (from the board)
 
 My teleport command (no spaces):  **/teleport** ________ **,150,** ________
 
@@ -41,7 +41,7 @@ You build on your own spot only. The people near you can help you, and you can h
 
 Your build must:
 
-1. Be inside your own strip: up to 8 blocks east and west of your X, and up to 45 blocks north and south of your Z.
+1. Be inside your own plot: up to 20 blocks east and west of your X, and up to 20 blocks north and south of your Z.
 2. Use at least 4 different kinds of blocks.
 3. Show one true thing about you. Write the true thing on the line below.
 4. Have one part that is taller than your character.
@@ -79,7 +79,7 @@ Draw your plan before you log in. Use the grid. Each square is one block, or you
 Walk all the way around your build before you say you're done.
 
 <ul class="ct-check">
-<li>&#9744; It is inside my strip.</li>
+<li>&#9744; It is inside my plot.</li>
 <li>&#9744; I used at least 4 kinds of blocks.</li>
 <li>&#9744; Someone could tell what it is about.</li>
 <li>&#9744; One part is taller than my character.</li>

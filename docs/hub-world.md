@@ -21,8 +21,8 @@ One world on one port. Students start on neutral ground in the sky, the **hub**,
 | Place | Portal | Game mode | Building | Fighting | Items |
 |---|---|---|---|---|---|
 | **Hub** | | creative | nobody builds | none | building blocks only |
-| **Creative** | blue | creative | only in your own 100 × 100 plot, on a flat grass floor | none | building blocks only |
-| **Ocean** | teal | creative | only in your own 100 × 100 plot, on the sea floor under 24 blocks of water | none | building blocks only |
+| **Creative** | blue | creative | only in your own 50 × 50 plot, on a flat grass floor | none | building blocks only |
+| **Ocean** | teal | creative | only in your own 50 × 50 plot, on the sea floor under 24 blocks of water | none | building blocks only |
 | **Survival** | green | survival | dig and build anywhere | none between students | everything except spawn eggs, TNT, the lava bucket, spawners and bedrock |
 | **Survival with PvP** | red | survival | dig and build anywhere | students can hurt each other | same as survival |
 | **Museum** | gold | creative | look only | none | building blocks only |
@@ -75,7 +75,7 @@ That copies EricB's plot (everything from the lowest ground in it up to the high
 
 - The student has to be on the roster with a computer number, because that's how the plot is found.
 - Blocks and their rotation are copied. **Chest contents and sign text are not.** Neither are animals or other moving things.
-- There are 36 exhibits, each 100 × 100, in a grid of 6, with a plaza at the entrance and a return portal to the hub.
+- There are 36 exhibits, each 100 × 100 with the copied plot in the middle, in a grid of 6, with a plaza at the entrance and a return portal to the hub.
 - `/museum list` shows what's in it. `/museum go` takes you to the plaza, and `/museum go 3` to exhibit 3. `/museum remove 3` clears exhibit 3. The student's own plot is not changed by any of this.
 
 ## 4. Test it as a student
@@ -150,13 +150,13 @@ What isn't tested yet: how any of it looks (nobody has seen the platform, the po
 | | |
 |---|---|
 | Hub | a round platform 68 blocks across at height 200 around X 0, Z 0, with an invisible wall round it |
-| Creative area | X 40 to 660, Z −10 to 610, a flat grass floor at height 250 with your 100 × 100 plots in a grid of 6 |
+| Creative area | X 40 to 360, Z 15 to 885, a flat grass floor at height 250 with your 50 × 50 plots in a grid of 6 |
 | Survival area | X 3000 to 5000, Z −1000 to 1000, natural terrain |
 | PvP area | X 7000 to 9000, Z −1000 to 1000, natural terrain |
 | Museum | X 11900 to 12800, Z −50 to 800, a flat floor at height 250 |
-| Ocean | X 15040 to 15660, Z −10 to 610, a sand floor at height 250 under 24 blocks of water |
+| Ocean | X 15040 to 15360, Z 15 to 885, a sand floor at height 250 under 24 blocks of water |
 
-The settings are in `~/luanti-hub/minetest.conf`: `classroom_hub` (on), `classroom_hub_y` (200), `classroom_creative_y` (250), `classroom_ocean_depth` (24), `classroom_ocean_wildlife` (10), `classroom_max_computer` (36), `classroom_play_radius` (300), and the plot and item settings from the [classroom mod page](/classroom-mod/#settings). Restart the server after you change one. The server log is `~/luanti-hub/server.log`.
+The settings are in `~/luanti-hub/minetest.conf`: `classroom_hub` (on), `classroom_hub_y` (200), `classroom_creative_y` (250), `classroom_ocean_depth` (24), `classroom_ocean_wildlife` (10), `classroom_max_computer` (100, set by the script), `classroom_play_radius` (300), and the plot and item settings from the [classroom mod page](/classroom-mod/#settings). Restart the server after you change one. The server log is `~/luanti-hub/server.log`.
 
 ## Later: ocean work, submarines and robots
 

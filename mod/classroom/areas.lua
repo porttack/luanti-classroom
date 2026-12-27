@@ -30,7 +30,7 @@
 --   classroom_play_radius      how far from the middle of their class's survival or pvp
 --                              world a student can walk (default 300; 0 = no edge)
 -- The survival area is centred on x 4000, z 0 and the pvp area on x 8000, z 0, each
--- reaching 1000 blocks in every direction. The museum is at x 11900 to 12800, and the ocean at x 15040 to 15660.
+-- reaching 1000 blocks in every direction. The museum is at x 11900 to 12800, and the ocean at x 15040 on.
 
 return function(C)
 	C.hub_mode = core.settings:get_bool("classroom_hub", false)
@@ -56,7 +56,7 @@ return function(C)
 		hub = { x1 = -50, x2 = 50, z1 = -50, z2 = 50 },
 		creative = {
 			x1 = 40,
-			x2 = cols * width + math.floor(width / 2) + 10,
+			x2 = cols * width + math.floor(width / 2) + 10 + C.plot_east,
 			z1 = z0 - math.floor(length / 2) - 10,
 			z2 = z0 + (rows - 1) * length + math.floor(length / 2) + 10,
 		},

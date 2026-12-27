@@ -87,7 +87,7 @@ return function(C)
 	local function near_plot_middle(x, z, b)
 		local W, L = C.plot_width, C.plot_length
 		local z0 = tonumber(core.settings:get("classroom_default_z")) or 50
-		local dx = (x - C.ocean_offset) % W
+		local dx = (x - C.ocean_offset - C.plot_east) % W
 		dx = math.min(dx, W - dx)
 		local dz = (z - z0) % L
 		dz = math.min(dz, L - dz)

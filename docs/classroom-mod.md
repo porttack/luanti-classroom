@@ -16,9 +16,9 @@ A server mod for classroom control. It runs on the server only, so the student M
 
 **Who can join (roster).** Only names on your class list can join, so students can't create accounts of their own. A student on the list chooses their own password the first time they join. Staff can always join. A teacher can go on the list with a `t` instead of a class number (`MrBrown t`): no class, never a target of the dashboard buttons, and always allowed in. `t` does not give staff powers; those come from the `server` privilege. If a student forgets their password, the dashboard's Pw button clears it and they choose a new one at their next sign-in. If there's no list, anyone can join.
 
-**Where students can build (plots).** Each student has one plot and can place and dig only there. A plot is 20 blocks wide (east and west) around X = computer number × 20, and 100 blocks long (north and south), centered on the class row Z. With the default row Z = 50, it runs from Z = 0 to Z = 99. The long direction gives advanced students room to build big. Everything else is off limits to a student: other students' plots, the spawn area, open ground. A student who tries gets a message, and nothing changes. Staff are never limited. Explosions and mods aren't affected, so keep `mcl_explosions_griefing = false`.
+**Where students can build (plots).** Each student has one plot and can place and dig only there. A plot is 50 blocks wide (east and west) around X = computer number × 50, and 50 blocks long (north and south), centered on the class row Z. With the default row Z = 50, it runs from Z = 25 to Z = 74. Everything else is off limits to a student: other students' plots, the spawn area, open ground. A student who tries gets a message, and nothing changes. Staff are never limited. Explosions and mods aren't affected, so keep `mcl_explosions_griefing = false`.
 
-Classes in separate worlds can all use Z = 50. Two classes in one world need rows at least 100 apart, such as Z = 50 and Z = 150, or their plots overlap. You can change the size in `data/main-config/minetest.conf` with `classroom_plot_width` (default 20) and `classroom_plot_length` (default 100).
+Classes in separate worlds can all use Z = 50. Two classes in one world need rows at least 50 apart, such as Z = 50 and Z = 150, or their plots overlap. You can change the size in `data/main-config/minetest.conf` with `classroom_plot_width` (default 50) and `classroom_plot_length` (default 50). A world with builds in the older 20 by 100 strips keeps them if you set those to 20 and 100.
 
 **Getting to a spot.** `/spot` sends a student to their plot, so they don't type coordinates or need the teleport privilege.
 
@@ -87,7 +87,7 @@ AvaL 3 100
 
 - The game needs names exactly as written, capital letters included. The web sign-in page fixes capitals, spaces and periods by itself (see the [dashboard](/dashboard/)); in the desktop app, a student with the wrong capitals is told the right spelling. Lines starting with `#` are ignored.
 - Without a Z, the student gets the default row, 50. Change it with `classroom_default_z = 50` in `data/main-config/minetest.conf`. A class that shares the world but uses another row puts its Z on each line.
-- A name with no computer number can join but has no strip, so they can't build until you add one. In class, `/roster add EricB 7` does it in seconds.
+- A name with no computer number can join but has no plot, so they can't build until you add one. In class, `/roster add EricB 7` does it in seconds.
 - The file is read again every time someone tries to join, so you can edit it without a restart.
 
 To make the roster from a class list, put it in `~/luanti/class.txt`, one student per line: first name, last name or last initial, then the computer number. This replaces the whole roster file. Run it from `~/luanti`, and use `data` instead of `data2` for the world on 30000:
@@ -147,8 +147,8 @@ These all go in `data/main-config/minetest.conf` (or `data2/...`), and need a re
 | Setting | Default | What it does |
 |---|---|---|
 | `classroom_default_z` | 50 | The class row for roster lines with no Z. |
-| `classroom_plot_width` | 20 | How wide a plot is, and the spacing between plots. |
-| `classroom_plot_length` | 100 | How long a plot is. |
+| `classroom_plot_width` | 50 | How wide a plot is, and the spacing between plots. |
+| `classroom_plot_length` | 50 | How long a plot is. |
 | `classroom_plot_columns` | 0 | Plots per row. `0` puts every computer in one long row along X. With `6`, computers 1 to 6 are the first row, 7 to 12 the next, and so on, which keeps a class in a compact block. The new-world script uses 6. |
 | `classroom_hub` | false | Turn on the [hub world](/hub-world/): a neutral hub and creative, survival and PvP areas reached by portals. |
 | `classroom_hub_y` | 200 | Height of the hub platform. |
@@ -209,10 +209,10 @@ With the roster in place, a student types `/spot` and lands in their plot. You c
 None of this has been used by a real student yet. Before class, join as `teacher` on one Mac and as a student on another, and check:
 
 1. **Roster.** Try to join with a name that isn't on the list. You should be refused, with a message about the class list. A listed name should get in and choose a password.
-2. **Spot.** As the student, type `/spot`. You should land high above your strip and fall to the ground. A student with no computer number gets a message telling them to ask the teacher.
+2. **Spot.** As the student, type `/spot`. You should land high above your plot and fall to the ground. A student with no computer number gets a message telling them to ask the teacher.
 3. **Plots.** Place and break a block inside your plot. It should work. Walk outside it and try again. It should refuse, with a message saying it isn't your spot. Also try a spot about 80 blocks along the plot, which should work.
 4. **Invite.** From a second student, `/invite` the first. The first should now be able to build in the second's plot.
-5. **Lock.** As teacher, `/lock`. The student shouldn't be able to build anywhere, even in their own strip. `/unlock` should restore it.
+5. **Lock.** As teacher, `/lock`. The student shouldn't be able to build anywhere, even in their own plot. `/unlock` should restore it.
 6. **Freeze and pause.** `/freeze` should hold the student in place. `/pause` should add a banner. `/resume` should undo both.
 7. **Who is on.** As teacher, type `/who`, `/logins` and `/activity 10`. You should see the student, the address and the joins. Then join as the same student name from a different Mac. You should get an alert about a new address.
 8. **Gallery and grading.** With two or more students on the roster, `/lock`, then `/gallery`. Each student should land at the next classmate's plot. Try `/gallery stop`. Then, as teacher, try `/grade`, `/grade next` and `/grade list`.
@@ -234,7 +234,7 @@ docker compose restart luanti
 
 - **Roster.** Before anyone joins, the mod checks their name against `roster.txt` and refuses names that aren't on it. Creating an account only happens after that check, so unlisted names never get one.
 - **Plots.** The engine asks `core.is_protected` before any player digs or places a node. The mod answers "protected" unless the position is inside that student's plot, or one they were invited to.
-- **Spots.** `/spot` moves the player to X = computer × 20 at your row's Z, at height 150.
+- **Spots.** `/spot` moves the player to X = computer × 50 at your row's Z, at height 150.
 - **Activity.** The mod writes a line to the log on every join, leave and refusal, and remembers the last ten addresses each name has joined from.
 - **Freeze** attaches each student to an invisible object, which stops walking but not looking around. **The banner** is a line of text on each student's screen.
 

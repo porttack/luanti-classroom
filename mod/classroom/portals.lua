@@ -824,13 +824,16 @@ return function(C)
 					end
 				end
 				local copied = 0
+				-- a plot smaller than the exhibit goes in the middle of it
+				local inx = math.max(0, math.floor((SLOT - (r.x2 - r.x1 + 1)) / 2))
+				local inz = math.max(0, math.floor((SLOT - (r.z2 - r.z1 + 1)) / 2))
 				for z = r.z1, r.z2 do
 					for y = low, top do
 						for x = r.x1, r.x2 do
 							local si = area:index(x, y, z)
 							local c = data[si]
 							if c ~= ignore then
-								local di = darea:index(ox + (x - r.x1), y + dy, oz + (z - r.z1))
+								local di = darea:index(ox + inx + (x - r.x1), y + dy, oz + inz + (z - r.z1))
 								ddata[di] = c
 								dparam[di] = p2d[si]
 								if c ~= air then

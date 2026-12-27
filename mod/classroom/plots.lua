@@ -2,16 +2,16 @@
 -- Copyright (C) 2026 Eric Brown
 
 -- Plots: each student can place and dig only inside their own plot. A plot comes
--- from the roster entry (computer number, and the class row z): it is 20 blocks wide
--- around x = computer * 20, and 100 blocks long around z. With the default row
--- z = 50 the plot runs from z = 0 to z = 99. Everything outside a student's own
+-- from the roster entry (computer number, and the class row z): it is 50 blocks wide
+-- around x = computer * 50, and 50 blocks long around z. With the default row
+-- z = 50 the plot runs from z = 25 to z = 74. Everything outside a student's own
 -- plot is protected from them, including other students' plots, the spawn area and
 -- open ground. Staff are never limited.
 --
--- Two classes in one world need rows at least 100 apart (for example z = 50 and
+-- Two classes in one world need rows at least 50 apart (for example z = 50 and
 -- z = 150), or their plots overlap. Classes in separate worlds can all use z = 50.
--- Settings (in minetest.conf): classroom_plot_width (default 20),
--- classroom_plot_length (default 100), classroom_plot_columns (default 0, one long
+-- Settings (in minetest.conf): classroom_plot_width (default 50),
+-- classroom_plot_length (default 50), classroom_plot_columns (default 0, one long
 -- row; use 6 for a grid), and classroom_plots = false to switch plots off (for a free-build or survival world where students need to dig anywhere).
 --
 -- A student can let one classmate build in their plot with /invite NAME, and take it
@@ -19,8 +19,8 @@
 -- can also let teammates build in each other's plots (teams.lua).
 
 return function(C)
-	local WIDTH = tonumber(core.settings:get("classroom_plot_width")) or 20
-	local LENGTH = tonumber(core.settings:get("classroom_plot_length")) or 100
+	local WIDTH = tonumber(core.settings:get("classroom_plot_width")) or 50
+	local LENGTH = tonumber(core.settings:get("classroom_plot_length")) or 50
 	local plots_on = core.settings:get_bool("classroom_plots", true)
 
 	-- How many plots sit side by side before starting a new row. 0 (the default)
@@ -29,11 +29,15 @@ return function(C)
 	-- 30 in a compact block instead of a very long line.
 	local COLUMNS = tonumber(core.settings:get("classroom_plot_columns")) or 0
 
+	-- In a hub world the hub's zone reaches x = 50, so plots narrower than 100 are
+	-- shifted east to keep the first one out of it.
+	local EAST = core.settings:get_bool("classroom_hub", false) and math.max(0, 50 - math.floor(WIDTH / 2)) or 0
+
 	-- The x and z of the middle of a student's plot.
 	-- xoff moves the whole layout east, for a second area that has the same plots (the ocean).
 	function C.plot_center(entry, xoff)
 		local n = entry.computer
-		xoff = xoff or 0
+		xoff = (xoff or 0) + EAST
 		if COLUMNS > 0 then
 			local col = ((n - 1) % COLUMNS) + 1
 			local row = math.floor((n - 1) / COLUMNS)
@@ -67,6 +71,7 @@ return function(C)
 	C.plot_width = WIDTH
 	C.plot_length = LENGTH
 	C.plot_columns = COLUMNS
+	C.plot_east = EAST
 
 	local invited = {} -- guest name -> { owner name = true }
 

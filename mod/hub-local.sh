@@ -22,7 +22,7 @@
 #            bash hub-local.sh stop-autostart  turn that off
 #
 # What the hub world is: students start on neutral ground in the sky and walk through
-# a portal into one of three areas: creative (your own 100 x 100 plot), survival, or
+# a portal into one of three areas: creative (your own 50 x 50 plot), survival, or
 # survival with PvP. See https://luanti-classroom.porttack.com/hub-world/
 
 set -e
@@ -143,8 +143,8 @@ flame_sound = false
 classroom_hub = true
 classroom_hub_y = 200
 classroom_max_computer = 100
-classroom_plot_width = 100
-classroom_plot_length = 100
+classroom_plot_width = 50
+classroom_plot_length = 50
 classroom_plot_columns = 6
 classroom_default_z = 50
 classroom_item_mode = allowlist

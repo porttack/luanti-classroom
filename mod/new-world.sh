@@ -11,7 +11,7 @@
 # The second argument is your class list (optional).
 # If that server already has a world, ALL of its builds and accounts are deleted,
 # after a backup is saved in your home folder. It installs the classroom mod, applies
-# the classroom settings (100 x 100 plots in a grid of 6), builds the roster from your
+# the classroom settings (50 x 50 plots in a grid of 6), builds the roster from your
 # class list, and starts the server. Students start over with new accounts.
 #
 # For testing: LUANTI_DIR changes the folder (default ~/luanti), BASE_URL changes where
@@ -116,8 +116,8 @@ active_block_range = 2
 mcl_game_music = false
 vl_cavesounds = false
 flame_sound = false
-classroom_plot_width = 100
-classroom_plot_length = 100
+classroom_plot_width = 50
+classroom_plot_length = 50
 classroom_plot_columns = 6
 classroom_default_z = 50
 classroom_item_mode = allowlist
