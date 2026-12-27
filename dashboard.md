@@ -15,7 +15,7 @@ A narrow page for the teacher: who is online, which class and area they are in, 
 
 ![The dashboard pane: class buttons, team and flag controls, and one line per student with a team dot, name, computer number, the place they are in and icons for their plot and ocean plot](/assets/img/dashboard.png){: style="max-width: 20rem"}
 
-*The dashboard at its real width, with sample students.*
+*The dashboard at its real width, with sample students. You can [try it with pretend students]({{ '/demo/' | relative_url }}).*
 
 ## What it shows and does
 

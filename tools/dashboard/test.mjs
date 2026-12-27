@@ -73,3 +73,59 @@ test('game passwords: the right one matches, others do not', () => {
   assert.equal(passwordMatches('Sy021', 'pw-Sy021', ''), false);
   assert.equal(passwordMatches('Sy021', 'pw-Sy021', '#1#abc'), false);
 });
+
+// The demo: a pretend server for the page, on the static site.
+import { createRequire } from 'node:module';
+import { build } from './make-demo.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+const { createSim } = createRequire(import.meta.url)('./demo-sim.js');
+
+function seeded(seed) { let x = seed; return () => { x = (x * 1664525 + 1013904223) % 4294967296; return x / 4294967296; }; }
+
+test('demo: the page files are up to date with the real page and the simulation', () => {
+  const dir = path.join(path.dirname(fileURLToPath(import.meta.url)), '../../assets/demo');
+  for (const [name, text] of Object.entries(build())) assert.equal(fs.readFileSync(path.join(dir, name), 'utf8'), text, name + ' is stale: run node tools/dashboard/make-demo.mjs');
+});
+
+test('demo: students move, pause, take teams, and play a flag game', () => {
+  const sim = createSim({ random: seeded(7), t0: 1000 });
+  const names = (s) => s.players.map((p) => p.name);
+  assert.deepEqual(names(sim.state()).sort(), ['Biscuit', 'Noodle', 'Pickle', 'Waffles']);
+  for (let i = 0; i < 10; i++) sim.tick(2);
+  assert.ok(names(sim.state()).includes('Muffin'), 'Muffin arrives');
+  assert.equal(sim.handle('/api/command', { cmd: 'pause', name: 'Biscuit' }).status, 200);
+  assert.equal(sim.state().players.find((p) => p.name === 'Biscuit').paused, true);
+  const area = sim.state().players.find((p) => p.name === 'Biscuit').area;
+  for (let i = 0; i < 200; i++) sim.tick(2);
+  assert.equal(sim.state().players.find((p) => p.name === 'Biscuit').area, area, 'a paused student stays put');
+  sim.handle('/api/command', { cmd: 'resume', name: 'Biscuit' });
+  sim.handle('/api/command', { cmd: 'team_split', class: 1, count: 2 });
+  const teamed = sim.state().players.filter((p) => p.class === 1 && p.team > 0);
+  assert.equal(teamed.length, sim.state().players.filter((p) => p.class === 1).length);
+  assert.ok(new Set(teamed.map((p) => p.team)).size === 2);
+  sim.handle('/api/command', { cmd: 'ctf_start', class: 1, goal: 2 });
+  assert.equal(sim.state().ctf.length, 1);
+  for (let i = 0; i < 600 && sim.state().ctf.length; i++) sim.tick(2);
+  assert.equal(sim.state().ctf.length, 0, 'the game ends at the goal');
+  assert.ok(sim.state().results.some((r) => /wins/.test(r.text)));
+  assert.equal(sim.handle('/api/command', { cmd: 'visit', name: 'Biscuit', place: 'plot' }).status, 400);
+});
+
+test('demo: starting a flag game with nobody on a team says so', () => {
+  const sim = createSim({ random: seeded(3), t0: 1000 });
+  sim.handle('/api/command', { cmd: 'ctf_start', class: 2, goal: 3 });
+  assert.equal(sim.state().ctf.length, 0);
+  assert.ok(sim.state().results.some((r) => !r.ok));
+});
+
+test('demo: blocking removes a student, and the checkbox brings them back', () => {
+  const sim = createSim({ random: seeded(5), t0: 1000 });
+  sim.handle('/api/command', { cmd: 'block', name: 'Pickle' });
+  assert.ok(!sim.state().players.some((p) => p.name === 'Pickle'));
+  assert.equal(sim.state().not_online.find((p) => p.name === 'Pickle').allowed, false);
+  sim.handle('/api/command', { cmd: 'allow', name: 'Pickle' });
+  for (let i = 0; i < 6; i++) sim.tick(2);
+  assert.ok(sim.state().players.some((p) => p.name === 'Pickle'));
+});

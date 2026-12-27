@@ -1,0 +1,193 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Eric Brown
+//
+// A pretend server for the teacher dashboard page. It stands in for /api/*, so the real page
+// (tools/dashboard/public/index.html) runs on a static site with no game behind it: five invented
+// students wander between places, go idle, lag, and answer the dashboard's buttons.
+// make-demo.mjs builds the demo page from the real page plus this file.
+//
+// The same file runs in a browser (it replaces window.fetch for /api/ paths) and in Node (the test).
+
+(function (root) {
+  'use strict';
+
+  const AREAS = ['hub', 'creative', 'ocean', 'survival', 'pvp', 'museum'];
+  const WEIGHT = [3, 4, 2, 2, 1, 1];
+  const TEAMS = [
+    { name: 'Red', color: '#e03c3c' }, { name: 'Blue', color: '#3c7be0' }, { name: 'Green', color: '#38b24a' },
+    { name: 'Yellow', color: '#e6c229' }, { name: 'Purple', color: '#9b4de0' }, { name: 'Orange', color: '#f08a24' },
+  ];
+  // Invented. Never use a real student's name here: this file is public.
+  const ROSTER = [
+    ['Biscuit', 1, 1], ['Pickle', 1, 2], ['Waffles', 1, 3], ['Noodle', 2, 1], ['Muffin', 2, 2],
+  ];
+
+  function createSim(opts) {
+    opts = opts || {};
+    const rnd = opts.random || Math.random;
+    let now = opts.t0 || Math.floor(Date.now() / 1000);
+    const students = ROSTER.map(([name, cls, computer], i) => ({
+      name, class: cls, computer,
+      online: i !== 4, wait: i === 4 ? 8 : 0, // Muffin arrives a little after the page opens
+      allowed: true, paused: false, team: 0,
+      area: i === 1 ? 'creative' : 'hub',
+      ping: 35 + Math.floor(rnd() * 40), spike: 0, afk: false, idle: 0,
+    }));
+    let games = []; // capture the flag, one per class
+    let results = [];
+    let nextId = 1;
+    let mute = false;
+
+    const find = (name) => students.find((s) => s.name === name);
+    const inClass = (s, c) => c === 'all' || (Array.isArray(c) ? c.includes(s.class) : s.class === c);
+    const pick = (list) => list[Math.floor(rnd() * list.length)];
+    const result = (ok, text) => { results.push({ id: nextId++, ok, text }); if (results.length > 20) results.shift(); };
+
+    function weightedArea(except) {
+      const list = AREAS.filter((a) => a !== except);
+      const w = list.map((a) => WEIGHT[AREAS.indexOf(a)]);
+      let r = rnd() * w.reduce((x, y) => x + y, 0);
+      for (let i = 0; i < list.length; i++) { r -= w[i]; if (r < 0) return list[i]; }
+      return list[0];
+    }
+
+    function tick(dt) {
+      dt = dt || 2;
+      now += dt;
+      for (const s of students) {
+        if (!s.online) {
+          if (s.allowed && s.wait > 0 && --s.wait === 0) { s.online = true; s.area = 'hub'; s.idle = 0; s.afk = false; }
+          continue;
+        }
+        s.ping = Math.max(25, Math.min(140, s.ping + (rnd() - 0.5) * 20));
+        if (s.spike > 0) s.spike--; else if (rnd() < 0.01) s.spike = 5;
+        if (s.afk) { s.idle += dt; if (rnd() < 0.02) { s.afk = false; s.idle = 0; } }
+        else if (rnd() < 0.01) s.afk = true;
+        const inGame = games.some((g) => g.class === s.class && g.teams.includes(s.team));
+        if (!s.paused && !s.afk && !inGame && rnd() < 0.05) s.area = weightedArea(s.area);
+        if (rnd() < 0.002) { s.online = false; s.wait = 10 + Math.floor(rnd() * 20); }
+      }
+      for (const g of games) tickGame(g);
+      games = games.filter((g) => !g.done);
+    }
+
+    // A pretend flag game: someone takes a flag now and then and sometimes gets it home.
+    function tickGame(g) {
+      if (g.starting) { if (--g.starting <= 0) g.starting = 0; return; }
+      for (const t of g.teams) {
+        const holder = g.carriers[String(t)];
+        const mine = students.filter((s) => s.online && s.class === g.class && s.team !== t && g.teams.includes(s.team) && !s.paused);
+        if (!holder) {
+          if (mine.length && rnd() < 0.12) g.carriers[String(t)] = pick(mine).name;
+        } else {
+          const c = find(holder);
+          if (!c || !c.online || c.paused) g.carriers[String(t)] = false;
+          else if (rnd() < 0.15) { g.score[String(c.team)]++; g.carriers[String(t)] = false; }
+          else if (rnd() < 0.08) g.carriers[String(t)] = false; // tagged
+        }
+      }
+      if (Object.values(g.score).some((n) => n >= g.goal)) {
+        g.done = true;
+        const best = g.teams.reduce((a, b) => (g.score[String(b)] > g.score[String(a)] ? b : a));
+        result(true, 'Capture the flag, class ' + g.class + ': ' + TEAMS[best - 1].name + ' wins');
+        for (const s of students) if (s.class === g.class && s.online && g.teams.includes(s.team)) s.area = 'hub';
+      }
+    }
+
+    function state() {
+      const players = students.filter((s) => s.online).map((s) => ({
+        name: s.name, staff: false, class: s.class, computer: s.computer, area: s.area,
+        ping_ms: s.spike > 0 ? 450 + Math.floor((s.name.length * 37) % 250) : Math.round(s.ping),
+        idle_s: s.idle, paused: s.paused, allowed: s.allowed, team: s.team,
+      }));
+      const not_online = students.filter((s) => !s.online).map((s) => ({
+        name: s.name, class: s.class, computer: s.computer, allowed: s.allowed, team: s.team,
+      }));
+      const ctf = games.map((g) => ({
+        class: g.class, goal: g.goal, teams: g.teams, score: g.score, carriers: g.carriers, starting: g.starting > 0,
+      }));
+      return {
+        t: now, age_s: 0, stale: false, max_class: 2, team_defs: TEAMS, ctf, players, not_online, results, mute,
+        server: { players: players.length, lag_max: 0.02, uptime: 3600, frozen: false, locked: false },
+      };
+    }
+
+    function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+    function command(b) {
+      const one = (fn) => { const s = find(b.name); if (!s) return { status: 400, data: { error: 'no such student' } }; fn(s); return { status: 200, data: { ok: true } }; };
+      const many = (fn) => { for (const s of students) if (inClass(s, b.class)) fn(s); return { status: 200, data: { ok: true } }; };
+      switch (b.cmd) {
+        case 'pause': return one((s) => { s.paused = true; });
+        case 'resume': return one((s) => { s.paused = false; });
+        case 'allow': return one((s) => { s.allowed = true; if (!s.online) s.wait = 5; });
+        case 'block': return one((s) => { s.allowed = false; s.online = false; s.paused = false; });
+        case 'hub': return one((s) => { s.area = 'hub'; });
+        case 'reset_password': return one(() => {});
+        case 'pause_class': return many((s) => { if (s.online) s.paused = true; });
+        case 'resume_class': return many((s) => { s.paused = false; });
+        case 'allow_class': return many((s) => { s.allowed = true; if (!s.online && !s.wait) s.wait = 5; });
+        case 'block_class': return many((s) => { s.allowed = false; s.online = false; s.paused = false; });
+        case 'block_offline_class': return many((s) => { if (!s.online) s.allowed = false; });
+        case 'say': return { status: 200, data: { ok: true } };
+        case 'visit': return { status: 400, data: { error: 'The demo has no game to walk around in.' } };
+        case 'team_set': return one((s) => { s.team = b.team; });
+        case 'team_clear': return many((s) => { s.team = 0; });
+        case 'team_split': {
+          const who = shuffle(students.filter((s) => s.online && inClass(s, b.class)));
+          who.forEach((s, i) => { s.team = (i % b.count) + 1; });
+          return { status: 200, data: { ok: true } };
+        }
+        case 'ctf_start': {
+          const mates = students.filter((s) => s.online && s.class === b.class && s.team > 0);
+          const teams = [...new Set(mates.map((s) => s.team))].sort((x, y) => x - y);
+          if (teams.length < 2) { result(false, 'Capture the flag needs students on two or more teams. Use Make teams first.'); return { status: 200, data: { ok: true } }; }
+          games = games.filter((g) => g.class !== b.class);
+          const score = {}, carriers = {};
+          for (const t of teams) { score[String(t)] = 0; carriers[String(t)] = false; }
+          games.push({ class: b.class, goal: b.goal, teams, score, carriers, starting: 3 });
+          for (const s of mates) { s.area = 'pvp'; s.paused = false; }
+          return { status: 200, data: { ok: true } };
+        }
+        case 'ctf_stop':
+          games = games.filter((g) => g.class !== b.class);
+          for (const s of students) if (s.class === b.class && s.online && s.area === 'pvp') s.area = 'hub';
+          return { status: 200, data: { ok: true } };
+        default: return { status: 400, data: { error: 'not a command' } };
+      }
+    }
+
+    // What the page asks for. Same paths as server.mjs.
+    function handle(path, body) {
+      if (path === '/api/state') return { status: 200, data: state() };
+      if (path === '/api/command') return command(body || {});
+      if (path === '/api/settings') {
+        if (typeof (body || {}).mute !== 'boolean') return { status: 400, data: { error: 'bad setting' } };
+        mute = body.mute; return { status: 200, data: { mute } };
+      }
+      if (path === '/api/logout') return { status: 200, data: {} };
+      if (path === '/api/login') return { status: 200, data: {} };
+      return { status: 404, data: { error: 'not found' } };
+    }
+
+    return { tick, state, handle, students };
+  }
+
+  const api = { createSim };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else {
+    root.LuantiDemo = api;
+    // In the page: answer /api/ calls from the pretend server, and let it move every two seconds.
+    const sim = createSim();
+    setInterval(() => sim.tick(2), 2000);
+    const realFetch = root.fetch.bind(root);
+    root.fetch = (url, opt) => {
+      const path = String(url);
+      if (!path.startsWith('/api/')) return realFetch(url, opt);
+      let body;
+      try { body = opt && opt.body ? JSON.parse(opt.body) : undefined; } catch { body = undefined; }
+      const r = sim.handle(path, body);
+      return Promise.resolve(new Response(JSON.stringify(r.data), { status: r.status, headers: { 'Content-Type': 'application/json' } }));
+    };
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
