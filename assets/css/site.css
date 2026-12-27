@@ -66,6 +66,12 @@ img { max-width: 100%; height: auto; }
 .play .button { display: inline-block; font-weight: 700; color: #fff; background: var(--ink); border: 3px solid var(--ink); box-shadow: 5px 5px 0 rgba(0,0,0,.3); padding: .5rem 1.2rem; text-decoration: none; }
 .play .button:hover, .play .button:focus-visible { text-decoration: underline; }
 .play span { flex: 1 1 14rem; font-size: .9em; }
+.play .button.alt { color: var(--ink); background: #fff; }
+/* Teachers on one side, students on the other; one above the other on a phone. */
+.audiences { display: grid; grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); gap: 0 2rem; margin: 0; }
+.audience h2 { margin-top: 1.8rem; }
+.audience h3 { margin: 1rem 0 .1rem; }
+.audience p { margin: 0; }
 .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem; margin: 1.2rem 0; }
 .card { border: 3px solid var(--ink); box-shadow: 5px 5px 0 rgba(0,0,0,.3); padding: .8rem 1rem; background: #fff; }
 .card h3 { margin-top: 0; }

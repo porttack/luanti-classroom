@@ -15,28 +15,58 @@ I built it for my own middle and high school classes, where it is a brain break,
 *The game on the left, the teacher dashboard beside it on the right.*
 
 <p class="play"><a class="button" href="https://porttack.github.io/luanti-demo/">Play the teacher demo</a>
+<a class="button alt" href="#where-to-start">Set it up</a>
 <span>Walk the hub with five pretend students. Use a computer with a keyboard and mouse.</span></p>
 
-## What it does
+<div class="audiences" markdown="1">
+<div class="audience" markdown="1">
 
-- **Only your students can join.** A class list decides who gets in. Names on the list get a plot; nobody else gets past the door.
-- **One hub, five places.** Students start on neutral ground and walk through a gate to creative building, an ocean floor, survival, survival with PvP, or a museum of good builds. Each place has its own rules, and the rules follow the student.
-- **Every student has a plot.** They can build in their own plot and nowhere else, they can invite a friend in, and they can visit a classmate's plot and look.
-- **Classes stay apart.** Each class has its own survival and PvP world, so one class cannot steal or wreck another's work.
-- **The teacher can see and steer.** One window shows where every student is. Commands close a place, send a student back to the hub, ban a student from a place, freeze or lock the class, and clear mobs.
-- **Built to fit one machine.** The edge of each survival world is fixed, and the map inside it is generated ahead of time, so a class walking around does not make the server build ground while they wait.
+## For teachers
+
+### A fun activity, or a reward
+Offer it as a brain break or as something students earn. A checkbox for each student says who may play.
+
+### Lessons to start from
+A [plan in twenty units]({{ '/lessons/' | relative_url }}), with [Day 1]({{ '/day-1/' | relative_url }}) written out, and short challenges for a 15 to 30 minute slot.
+
+### Save student work
+Copy a student's build into the museum, where the class can walk through and look.
+
+### Teamwork, and what you make of it
+Teach teamwork with teams, roles and capture the flag. You can teach other content standards too, depending on your own creativity.
+
+### Watch and steer
+Only your class list gets in. One pane shows who is where, and you can close a place, freeze the class or send a message.
+
+</div>
+<div class="audience" markdown="1">
+
+## For students
+
+### A plot of your own
+Build there. Other students can't change it unless you invite them.
+
+### Five places to go
+Walk through a gate from the hub: creative, ocean, survival, survival with PvP, or the museum of good builds.
+
+### Build with friends
+Invite a classmate into your plot, or visit theirs and look.
+
+### Play on teams
+Team roles and capture the flag, when your teacher sets them up.
+
+</div>
+</div>
 
 ## Where to start
 
 <div class="cards">
   <div class="card"><h3><a href="{{ '/hub-world/' | relative_url }}">The hub world</a></h3><p>What students see, the five places and their rules, what is tested and what is not.</p></div>
-  <div class="card"><h3><a href="{{ '/mac/' | relative_url }}">Run it on a Mac</a></h3><p>Start to finish, with no Docker.</p></div>
-  <div class="card"><h3><a href="{{ '/docker/' | relative_url }}">Run it in Docker</a></h3><p>The same hub, on a server that runs Docker.</p></div>
+  <div class="card"><h3>Set it up</h3><p>On <a href="{{ '/mac/' | relative_url }}">a Mac of your own</a>, or on <a href="{{ '/docker/' | relative_url }}">a server with Docker</a>.</p></div>
   <div class="card"><h3><a href="{{ '/classroom-mod/' | relative_url }}">The classroom mod</a></h3><p>The roster, plots, staff commands and every setting.</p></div>
-  <div class="card"><h3><a href="{{ '/commands/' | relative_url }}">Commands</a></h3><p>What to type in the game, for you and your students.</p></div>
   <div class="card"><h3><a href="{{ '/plan/' | relative_url }}">The class plan</a></h3><p>How I use it to teach teamwork: why a game, the norms, the twenty units in outline.</p></div>
   <div class="card"><h3><a href="{{ '/lessons/' | relative_url }}">Lessons</a></h3><p>The units by phase, with the Day 1 run sheet, slides and exit ticket.</p></div>
-  <div class="card"><h3><a href="{{ '/teacher-sheet/' | relative_url }}">Cheat sheets</a></h3><p>One printed page each: <a href="{{ '/teacher-sheet/' | relative_url }}">teacher</a> and <a href="{{ '/student-sheet/' | relative_url }}">student</a>.</p></div>
+  <div class="card"><h3><a href="{{ '/commands/' | relative_url }}">Commands and cheat sheets</a></h3><p>What to type in the game, and one printed page each for <a href="{{ '/teacher-sheet/' | relative_url }}">teacher</a> and <a href="{{ '/student-sheet/' | relative_url }}">student</a>.</p></div>
 </div>
 
 ## Who this is for
