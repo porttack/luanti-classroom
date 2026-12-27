@@ -20,7 +20,7 @@ ARG LUANTI_VERSION=5.18.1
 # WebAssembly is the same on every computer, so it is built once, on the building machine.
 FROM --platform=$BUILDPLATFORM ubuntu:22.04 AS web
 ARG WASM_REPO=https://github.com/porttack/luanti-wasm.git
-ARG WASM_REF=6009cc2496b86eef62e5a7e70c7c823cd218c69f
+ARG WASM_REF=c52acc4228fc40c36bc749b28e0aa268deb0662f
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC apt-get install -y \
       wget python3 git build-essential cmake tclsh zip unzip zstd gettext ca-certificates \
@@ -57,7 +57,7 @@ RUN set -eu; out=/notices/browser-game; mkdir -p $out; \
     cp $l/lib/lua/COPYRIGHT $out/luanti/lua-COPYRIGHT; \
     cp $l/lib/lstrpack/LICENSE.txt $out/luanti/lstrpack-LICENSE; \
     cp $l/fonts/*LICENSE.txt $out/luanti/; \
-    for t in openssl-1.1.1n.tar.gz:LICENSE curl-7.82.0.tar.bz2:COPYING libarchive-3.6.1.tar.xz:COPYING libzip-1.11.4.tar.xz:LICENSE; do \
+    for t in openssl-3.5.10.tar.gz:LICENSE.txt curl-7.82.0.tar.bz2:COPYING libarchive-3.6.1.tar.xz:COPYING libzip-1.11.4.tar.xz:LICENSE; do \
       name=${t%%.tar*}; file=${t##*:}; tar -xOf sources/${t%:*} $name/$file > $out/$name-$file; \
     done; \
     cp sources/zstd/LICENSE $out/zstd-LICENSE; \

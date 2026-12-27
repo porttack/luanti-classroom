@@ -37,7 +37,7 @@ A fork of paradust7's `minetest-wasm`, compiled from the commits named in the
 | IrrlichtMt | zlib style |
 | Lua, lua-bitop, lstrpack | MIT |
 | mini-gmp | LGPL 3.0 or GPL 2.0 |
-| OpenSSL 1.1.1n | OpenSSL and SSLeay licences |
+| OpenSSL 3.5.10 | Apache 2.0 |
 | curl 7.82.0 | curl licence (MIT style) |
 | libarchive 3.6.1, libzip 1.11.4, zstd | BSD |
 | webshims | see its licence file |
@@ -56,10 +56,6 @@ library and engine commit.
 
 Acknowledgements that these licences ask for:
 
-- This product includes software developed by the OpenSSL Project for use in the
-  OpenSSL Toolkit (<http://www.openssl.org/>).
-- This product includes cryptographic software written by Eric Young
-  (eay@cryptsoft.com).
 - This software is based in part on the work of the Independent JPEG Group.
 - Portions of this software are copyright (c) The FreeType Project
   (<https://www.freetype.org>). All rights reserved.

@@ -36,7 +36,6 @@ This repo is public. No student names, credentials or anything about colleagues 
   link on the page (in the `luanti-wasm` fork).
 - [ ] **Licence notices for `luanti-demo`.** It serves the same browser game and game art, with
   short credits and no licence texts, and the repo has no licence for its own files.
-- [ ] **OpenSSL in the browser game** is 1.1.1n, which no longer gets updates.
 - [ ] **Textures and sounds over HTTPS.** They now come over the game's own connection,
   which for a browser player is UDP carried through the proxy. Fetching them as ordinary
   files might make a first join much quicker, and porttack.com or a CDN could serve them.
