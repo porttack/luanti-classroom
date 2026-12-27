@@ -17,6 +17,7 @@ author:
 exclude:
   - CLAUDE.md
   - README.md
+  - TODO.md
   - LICENSE
   - Gemfile
   - Gemfile.lock
