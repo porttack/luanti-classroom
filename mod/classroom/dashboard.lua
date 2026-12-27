@@ -165,6 +165,12 @@ return function(C)
 		if s or p then entry.limits = { survival = s, pvp = p } end
 	end
 
+	-- A student's answer to the question now being asked, cut short for the pane.
+	local function add_note(entry, name)
+		local a = C.note_answer(name)
+		if a then entry.note = #a > 300 and (a:sub(1, 300):gsub("[\128-\255]+$", "") .. "...") or a end
+	end
+
 	local function snapshot()
 		local now = os.time()
 		local players, online = {}, {}
@@ -189,6 +195,7 @@ return function(C)
 				team = C.team_of(name) or 0,
 			}
 			add_student_details(players[#players], name)
+			add_note(players[#players], name)
 		end
 		table.sort(players, function(a, b)
 			if a.staff ~= b.staff then return a.staff end
@@ -202,6 +209,7 @@ return function(C)
 				local e = C.roster_get(name)
 				not_online[#not_online + 1] = { name = name, class = e.class or 0, computer = e.computer, allowed = is_allowed(name), team = C.team_of(name) or 0 }
 				add_student_details(not_online[#not_online], name)
+				add_note(not_online[#not_online], name)
 			end
 		end
 		return {
@@ -217,6 +225,7 @@ return function(C)
 			default_allowed = default_allowed,
 			team_defs = C.team_list(),
 			team_share = C.team_share(),
+			note_question = C.note_question(),
 			role_defs = C.hub_mode and C.role_list() or nil,
 			places = C.hub_mode and C.places_status() or nil,
 			ctf = C.ctf_status(),
@@ -472,6 +481,18 @@ return function(C)
 			C.set_team(name, t)
 			C.teams_save()
 			return true, name .. (t == 0 and " has no team" or (" is on the " .. C.team_name(t) .. " team"))
+		end,
+		note_question = function(cmd)
+			if type(cmd.text) ~= "string" then return false, "no question" end
+			C.set_note_question(cmd.text)
+			return true, C.note_question() == "" and "Question cleared" or "Question set"
+		end,
+		-- Open the notebook on the screens of the students online in these classes.
+		note_open = function(cmd)
+			local class = class_arg(cmd.class)
+			if class == nil then return false, "bad class" end
+			local n = each_in_class(class, function(_, name) C.open_notes(name) end)
+			return true, "Notebook opened for " .. n
 		end,
 		role_set = function(cmd)
 			local name, r = cmd.name, cmd.role

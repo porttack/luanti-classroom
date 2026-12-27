@@ -30,7 +30,7 @@
     const students = ROSTER.map(([name, cls, computer], i) => ({
       name, class: cls, computer,
       online: i !== 4, wait: i === 4 ? 8 : 0, // Bolt arrives a little after the page opens
-      allowed: true, paused: false, team: 0, role: 0,
+      allowed: true, paused: false, team: 0, role: 0, note: '',
       area: i === 1 ? 'creative' : 'hub',
       built: { creative: [42, 118, 7, 63, 0][i], ocean: [0, 24, 0, 11, 0][i] }, limits: {},
       ping: 35 + Math.floor(rnd() * 40), spike: 0, afk: false, idle: 0,
@@ -40,6 +40,10 @@
     let nextId = 1;
     let mute = false;
     let share = false;
+    let question = '';
+    // Invented answers, for the demo.
+    const ANSWERS = ['The kelp only grows where the floor is sand.', 'I counted three kinds of coral near my plot.',
+      'My tower fell short. I needed more blocks on the bottom row.', 'The water makes it hard to see past a few blocks.'];
     const roles = ['Architect', 'Quartermaster', 'Timekeeper', 'Presenter'].map((name) => ({ name, place: true, dig: true, fly: true }));
     const teamNames = {};
     const teamName = (t) => teamNames[t] || TEAMS[t - 1].name;
@@ -75,6 +79,8 @@
         if (s.spike > 0) s.spike--; else if (rnd() < 0.01) s.spike = 5;
         if (s.afk) { s.idle += dt; if (rnd() < 0.02) { s.afk = false; s.idle = 0; } }
         else if (rnd() < 0.01) s.afk = true;
+        // Now and then someone answers the question.
+        if (question && !s.note && !s.paused && !s.afk && rnd() < 0.08) s.note = pick(ANSWERS);
         // Building, in the places where blocks are counted, unless the role can't place.
         if (!s.paused && !s.afk && s.built[s.area] !== undefined && (!s.role || roles[s.role - 1].place) && rnd() < 0.3) s.built[s.area] += 1 + Math.floor(rnd() * 3);
         const inGame = games.some((g) => g.class === s.class && g.teams.includes(s.team));
@@ -108,7 +114,7 @@
       }
     }
 
-    const details = (s) => ({ role: s.role, built_creative: s.built.creative, built_ocean: s.built.ocean, limits: { ...s.limits } });
+    const details = (s) => ({ role: s.role, ...(s.note ? { note: s.note } : {}), built_creative: s.built.creative, built_ocean: s.built.ocean, limits: { ...s.limits } });
 
     function state() {
       const players = students.filter((s) => s.online).map((s) => ({
@@ -123,7 +129,7 @@
         class: g.class, goal: g.goal, teams: g.teams, score: g.score, carriers: g.carriers, starting: g.starting > 0,
       }));
       return {
-        t: now, age_s: 0, stale: false, max_class: 2, team_share: share, role_defs: roles.map((r) => ({ ...r })),
+        t: now, age_s: 0, stale: false, max_class: 2, team_share: share, note_question: question, role_defs: roles.map((r) => ({ ...r })),
         team_defs: TEAMS.map((d, i) => ({ name: teamName(i + 1), color: d.color, colour: d.name })), ctf, players, not_online, results, mute,
         server: { players: players.length, lag_max: 0.02, uptime: 3600, frozen: false, locked: false },
         places: AREAS.filter((a) => a !== 'hub').map((key) => ({ key, open: !closed.has(key) })),
@@ -158,6 +164,11 @@
         case 'visit': return game ? one(() => {}) : { status: 400, data: { error: 'The demo has no game to walk around in.' } };
         case 'team_set': return one((s) => { s.team = b.team; });
         case 'team_clear': return many((s) => { s.team = 0; });
+        case 'note_question':
+          if (b.text !== question) for (const s of students) s.note = '';
+          question = b.text;
+          return { status: 200, data: { ok: true } };
+        case 'note_open': return { status: 200, data: { ok: true } };
         case 'role_set': return one((s) => { s.role = b.role; });
         case 'role_def':
           roles[b.role - 1] = { name: b.name || roles[b.role - 1].name, place: b.place, dig: b.dig, fly: b.fly };
@@ -214,6 +225,10 @@
         if (typeof (body || {}).mute !== 'boolean') return { status: 400, data: { error: 'bad setting' } };
         mute = body.mute; return { status: 200, data: { mute } };
       }
+      if (path === '/api/notes.csv') {
+        const rows = students.filter((s) => s.note).map((s) => [s.name, question, s.note].map((v) => '"' + v.replace(/"/g, '""') + '"').join(','));
+        return { status: 200, data: {}, text: ['"Name","Question","Answer"', ...rows].join('\r\n') + '\r\n' };
+      }
       if (path === '/api/logout') return { status: 200, data: {} };
       if (path === '/api/login') return { status: 200, data: {} };
       return { status: 404, data: { error: 'not found' } };
@@ -236,7 +251,7 @@
       let body;
       try { body = opt && opt.body ? JSON.parse(opt.body) : undefined; } catch { body = undefined; }
       const r = sim.handle(path, body);
-      return Promise.resolve(new Response(JSON.stringify(r.data), { status: r.status, headers: { 'Content-Type': 'application/json' } }));
+      return Promise.resolve(new Response(r.text ?? JSON.stringify(r.data), { status: r.status, headers: { 'Content-Type': r.text ? 'text/csv' : 'application/json' } }));
     };
   }
 })(typeof window !== 'undefined' ? window : globalThis);

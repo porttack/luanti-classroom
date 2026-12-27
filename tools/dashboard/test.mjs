@@ -90,6 +90,7 @@ test('game passwords: the right one matches, others do not', () => {
 // The demo: a pretend server for the page, on the static site.
 import { createRequire } from 'node:module';
 import { rosterName } from './gameauth.mjs';
+import { notesCsv, csvCell } from './notes.mjs';
 import { build } from './make-demo.mjs';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -231,4 +232,18 @@ test('roles: set what each may do, deal them to teams, rotate', () => {
   assert.deepEqual([roleOf('Sprocket'), roleOf('Gizmo')].sort(), [2, 3]);
   send({ cmd: 'role_all', class: 'all', how: 'clear' });
   assert.equal(roleOf('Sprocket'), 0);
+});
+
+test('notes: the question, and a download a spreadsheet will not run', () => {
+  assert.deepEqual(checkCommand({ cmd: 'note_question', text: ' What did\nyou see? ' }).cmd, { cmd: 'note_question', text: 'What did you see?' });
+  assert.ok(checkCommand({ cmd: 'note_open', class: 'x' }).error);
+  assert.equal(csvCell('=HYPERLINK("x")'), `"'=HYPERLINK(""x"")"`);
+  assert.equal(csvCell('a, "b"\nc'), '"a, ""b""\nc"');
+  const csv = notesCsv({ students: { Sy002: [{ q: 'Q', a: '-1', t: 0 }], Sy001: [{ q: 'Q', a: 'kelp', t: 0 }] } });
+  assert.deepEqual(csv.split('\r\n').slice(0, 3), ['"Name","Question","Answer","Saved"', '"Sy001","Q","kelp","1970-01-01T00:00:00.000Z"', `"Sy002","Q","'-1","1970-01-01T00:00:00.000Z"`]);
+  const sim = createSim({ random: seeded(2), t0: 1000 });
+  sim.handle('/api/command', { cmd: 'note_question', text: 'What did you see?' });
+  for (let i = 0; i < 200; i++) sim.tick(2);
+  assert.ok([...sim.state().players, ...sim.state().not_online].some((p) => p.note));
+  assert.match(sim.handle('/api/notes.csv').text, /What did you see\?/);
 });

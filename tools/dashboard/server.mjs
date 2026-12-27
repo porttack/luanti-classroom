@@ -31,6 +31,7 @@ import readline from 'node:readline';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { checkCommand } from './commands.mjs';
+import { notesCsv } from './notes.mjs';
 import { hashPassword, checkPassword, Sessions, FailureLimit } from './auth.mjs';
 import { isTeacher, checkTeacherLogin, rosterName } from './gameauth.mjs';
 
@@ -230,6 +231,11 @@ async function handle(req, res) {
   if (!signedIn(req)) {
     if (url.pathname.startsWith('/api/')) return send(res, 401, { error: 'sign in' });
     return send(res, 404, 'Not found', 'text/plain');
+  }
+  if (req.method === 'GET' && url.pathname === '/api/notes.csv') {
+    let data = {};
+    try { data = JSON.parse(fs.readFileSync(path.join(worldDir, 'dashboard/notes.json'), 'utf8')); } catch { /* no notes yet */ }
+    return send(res, 200, notesCsv(data), 'text/csv; charset=utf-8', { 'Content-Disposition': 'attachment; filename="notes.csv"' });
   }
   if (req.method === 'GET' && url.pathname === '/api/state') {
     let text;

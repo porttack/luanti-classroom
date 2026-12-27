@@ -57,6 +57,7 @@
   .role { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; }
   .role input[type=text] { padding: 1px 5px; font-size: 12px; }
   .role label { display: flex; align-items: center; gap: 2px; }
+  .note { flex-basis: 100%; padding: 2px 0 2px 24px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; color: #cfd8e0; }
   .tiny { padding: 1px 6px; font-size: 12px; }
   .teamdot { width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 1.5px solid #7f8a96; flex: none; }
   .icon { padding: 2px 3px; line-height: 0; }
@@ -127,6 +128,15 @@
         <button id="rrotate" class="tiny" type="button" title="Everyone moves to the next role">Rotate</button>
         <button id="rclear" class="tiny" type="button" title="Take the roles away in these classes">Clear</button>
       </div>
+    </details>
+    <details id="notebox" class="row" style="display:block">
+      <summary id="notesum" style="cursor:pointer;font-size:12px">Notes</summary>
+      <div class="row"><input type="text" id="nquestion" maxlength="300" placeholder="Question for students to answer" aria-label="Question"><button id="nask" class="tiny" type="button">Ask</button></div>
+      <div class="row">
+        <button id="nopen" class="tiny" type="button" title="Open the notebook on the screens of the students online in these classes">Open on their screens</button>
+        <button id="ndownload" class="tiny" type="button" title="Every note so far, as a spreadsheet file">Download all</button>
+      </div>
+      <label style="font-size:12px;display:flex;gap:5px;align-items:center;margin-top:6px"><input type="checkbox" id="shownotes"> Show answers under names</label>
     </details>
     <div id="brushline" hidden><span id="brushtext"></span><button id="brushdone" class="tiny" type="button">Done</button></div>
     <div id="ctfline" style="font-size:12px;padding:2px 0;color:#f0d27a" hidden></div>
@@ -400,6 +410,15 @@ function renderRoles(people) {
 }
 let shareHold = 0;
 
+// The question, and how many of the students in these classes have answered it.
+function renderNotes(people) {
+  const q = state.note_question || '';
+  if (document.activeElement !== $('nquestion') && !(noteHold > Date.now())) $('nquestion').value = q;
+  const n = people.filter((p) => p.note).length;
+  $('notesum').textContent = 'Notes' + (q || n ? ' (' + n + ' of ' + people.length + ' answered)' : '');
+}
+let noteHold = 0;
+
 function render() {
   if (!state) return;
   const dot = $('dot');
@@ -453,6 +472,7 @@ function render() {
   renderCtf();
   renderPlaces();
   renderTeams(inThese);
+  renderNotes(inThese);
   $('count').textContent = nOn + ' on, ' + nAllowed + '/' + inThese.length + ' checked' + (nPaused ? ', ' + nPaused + ' paused' : '');
   $('msg').hidden = !state.stale && inThese.length > 0;
   $('msg').textContent = state.stale ? 'No update for ' + state.age_s + ' s. The server may be stopped.' : (inThese.length ? '' : 'No students on the roster.');
@@ -528,6 +548,9 @@ function render() {
     li.appendChild(acts);
     const line = subLine(p);
     if (line) li.appendChild(line);
+    if ($('shownotes').checked && p.note) {
+      const note = document.createElement('div'); note.className = 'note'; note.textContent = p.note; li.appendChild(note);
+    }
     // Pause, hub and the password, on a second line only while this student's menu is open.
     if (openName === p.name) {
       const box = document.createElement('div'); box.className = 'more';
@@ -598,6 +621,17 @@ $('mute').addEventListener('change', async () => {
 });
 $('showsel').addEventListener('change', render);
 $('brushdone').addEventListener('click', () => setBrush(null));
+$('nask').addEventListener('click', () => { noteHold = Date.now() + 4000; command({ cmd: 'note_question', text: $('nquestion').value }); });
+$('nquestion').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('nask').click(); } });
+$('nopen').addEventListener('click', () => command({ cmd: 'note_open', class: classArg() }));
+$('shownotes').addEventListener('change', render);
+$('ndownload').addEventListener('click', async () => {
+  const r = await fetch('/api/notes.csv', { headers: { 'X-Dashboard': '1' }, credentials: 'same-origin' });
+  if (!r.ok) { toast('Could not download', true); return; }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'notes.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+});
 const roleAll = (how) => command({ cmd: 'role_all', class: classArg(), how });
 $('rdeal').addEventListener('click', () => { if (confirm('Deal new roles around each team in ' + whereText() + '?')) roleAll('deal'); });
 $('rrotate').addEventListener('click', () => roleAll('rotate'));

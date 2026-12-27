@@ -56,6 +56,15 @@ export function checkCommand(body) {
       if (!Number.isInteger(body.team) || body.team < 0 || body.team > MAX_TEAM) return { error: 'bad team' };
       return { cmd: { cmd: 'team_set', name: body.name, team: body.team } };
     }
+    case 'note_question': {
+      if (typeof body.text !== 'string') return { error: 'no question' };
+      return { cmd: { cmd: 'note_question', text: body.text.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 300) } };
+    }
+    case 'note_open': {
+      const c = className(body.class);
+      if (c === null) return { error: 'bad class' };
+      return { cmd: { cmd: 'note_open', class: c } };
+    }
     case 'role_set':
       if (typeof body.name !== 'string' || !NAME.test(body.name)) return { error: 'bad name' };
       if (!Number.isInteger(body.role) || body.role < 0 || body.role > ROLES) return { error: 'bad role' };

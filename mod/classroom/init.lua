@@ -20,6 +20,7 @@
 --   portals.lua  the hub platform, the portals, and walking through them
 --   limits.lua   students can place and use only building blocks (an allowlist)
 --   roles.lua      team roles, each with what it may do (place, break, fly)
+--   notes.lua      students write observations in the game; the teacher asks and reads them
 --   counts.lua     how many blocks each student has standing in creative and ocean
 --   telemetry.lua  a line in the log every 30 seconds with the server's load, for working out a bad class afterwards
 --   teams.lua      six colour teams a teacher sets from the dashboard
@@ -60,6 +61,7 @@ dofile(modpath .. "/roles.lua")(C)
 dofile(modpath .. "/telemetry.lua")(C)
 dofile(modpath .. "/teams.lua")(C)
 dofile(modpath .. "/ctf.lua")(C)
+dofile(modpath .. "/notes.lua")(C)
 dofile(modpath .. "/dashboard.lua")(C)
 
 -- An invisible entity that a frozen player is attached to. An attached player
