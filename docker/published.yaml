@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Eric Brown
+# The file behind the one-command start:
+#   docker compose -f oci://ghcr.io/porttack/luanti-classroom:compose up -d
+# The image workflow publishes it, with the image's version in place of "latest".
+# Teachers never download it. Keep it free of ${variables}, folders on the host and
+# "build", which Compose either asks about or refuses in a published file.
+# To build the image yourself, use compose.yaml instead.
+name: classroom
+services:
+  hub:
+    image: ghcr.io/porttack/luanti-classroom:latest
+    ports:
+      - "30000:30000/udp"   # players in the Luanti app
+      - "30000:30000/tcp"   # web players, and the dashboard at /dashboard/
+    environment:
+      - TZ=America/Los_Angeles
+    volumes:
+      # the world, settings, roster and log, kept by Docker. It holds student names.
+      - data:/var/lib/minetest
+    restart: unless-stopped
+    # time to save the world before the container is stopped
+    stop_grace_period: 1m
+volumes:
+  data:

@@ -12,16 +12,19 @@ This repo is public. No student names, credentials or anything about colleagues 
   seem worth the size). Still to do: try it with a class, on a Linux server and with a
   real certificate, publish the image to a registry, and perhaps offer smaller images of
   the parts back upstream.
-- [ ] **One command for Docker.** Bringing up the server should be a single short command:
-  no clone, no build, no folder to prepare. It needs a published image, so the licence
-  question below comes first.
+- [ ] **One command for Docker.** Written: `docker/published.yaml`, a publish step in the
+  image workflow, and the command on the Docker page, marked "Not published yet". It works
+  from a temporary registry. It needs the image published.
+- [ ] **Restore a Docker backup.** For the one-command start, write up and test how to put
+  a copied data folder back. The files have to belong to the server's account again.
 - [ ] **Stopping during the first floor build.** A server told to stop while it is still
   building the floors for the first time hangs until it is killed. The next start finishes
   the job. Seen in Docker; check the Mac script too, and find out whether it is the mod or
   Luanti.
 - [ ] **Publish the image.** The workflow is written (Actions, "Classroom image", run by
   hand). Rehearse it with "publish" unticked, run it for real, make the package public on
-  GitHub (that cannot be undone), then put the one-line `docker run` on the Docker page.
+  GitHub (that cannot be undone), try the one command on a Mac and on Windows, then delete
+  the "Not published yet" line on the Docker page.
 - [ ] **Licence notices for `luanti-demo`.** It serves the same browser game and game art, with
   short credits and no licence texts, and the repo has no licence for its own files.
 - [ ] **Textures and sounds over HTTPS.** They now come over the game's own connection,

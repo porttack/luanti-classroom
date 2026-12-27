@@ -2,12 +2,14 @@
 # Copyright (C) 2026 Eric Brown
 #
 # Build the classroom image for Intel/AMD and ARM, check that each one starts, and
-# (only if "publish" is ticked) put it on ghcr.io with the source in a release.
+# (only if "publish" is ticked) put it on ghcr.io with the source in a release, along
+# with docker/published.yaml, the file behind the one-command start.
 #
 # Run it by hand: Actions > Classroom image > Run workflow. Nothing publishes on a push.
 # Leave "publish" unticked for a rehearsal that changes nothing outside the run.
 #
-# Published tags: VERSION and latest; VERSION-music and music (with the game's music).
+# Published tags: VERSION and latest; VERSION-music and music (with the game's music);
+# compose (the one-command file, which names VERSION).
 # A new ghcr.io package starts private. Making it public is done once, by hand, in the
 # package's settings, and cannot be undone.
 
@@ -143,7 +145,7 @@ jobs:
         run: |
           gh release create "image-$VERSION" sources/*.tar.gz --target "$GITHUB_SHA" \
             --title "Classroom image $VERSION" \
-            --notes "\`docker pull $IMAGE:$VERSION\` (or \`$VERSION-music\`). Attached is the source of the Luanti server and of the browser game. What else is in the image, and where its source is: [docker/THIRD-PARTY.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docker/THIRD-PARTY.md)."
+            --notes "Start it with \`docker compose -f oci://$IMAGE:compose up -d\` (Docker Desktop 4.40, or Compose 2.34, or later). Images: \`$IMAGE:$VERSION\` and \`$VERSION-music\`. Attached is the source of the Luanti server and of the browser game. What else is in the image, and where its source is: [docker/THIRD-PARTY.md](https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_SHA/docker/THIRD-PARTY.md)."
 
       - name: Join the two processors under one name
         if: inputs.publish
@@ -152,3 +154,19 @@ jobs:
             "$IMAGE:$VERSION-amd64" "$IMAGE:$VERSION-arm64"
           docker buildx imagetools create -t "$IMAGE:$VERSION-music" -t "$IMAGE:music" \
             "$IMAGE:$VERSION-music-amd64" "$IMAGE:$VERSION-music-arm64"
+
+      # the same Compose that the published file was tried with
+      - uses: docker/setup-compose-action@v2
+        with:
+          version: v5.8.1
+
+      - name: Check the one-command file
+        run: |
+          sed "s#luanti-classroom:latest#luanti-classroom:$VERSION#" docker/published.yaml > "$RUNNER_TEMP/published.yaml"
+          grep -q "image: $IMAGE:$VERSION\$" "$RUNNER_TEMP/published.yaml"
+          docker compose -f "$RUNNER_TEMP/published.yaml" config -q
+
+      # last, so it never names an image that is not there yet
+      - name: Publish the one-command file
+        if: inputs.publish
+        run: docker compose -f "$RUNNER_TEMP/published.yaml" publish -y "$IMAGE:compose"
