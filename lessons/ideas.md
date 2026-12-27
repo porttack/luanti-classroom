@@ -14,7 +14,6 @@ Part of the [lessons](/lessons/). A parking lot, not a plan. Nothing here has be
 ## Lessons
 
 - **A real place, a real audience.** Model a spot at school or in town, walk it and photograph it, redesign it in teams, and present to someone who can act on it. The Block by Block playbook lays out the steps. A possible capstone.
-- **Write the capstone rubric.** Units 17 and 20 count on a published rubric that is not written yet.
 - **Problems, not objects.** "A crossing that someone who cannot climb can use" instead of "a bridge."
 - **The task inside the world.** A sign at each gate that says what to do there.
 - **Older students teach younger ones.** A high school pair writes a small mod and the lessons that walk a middle school class through how it works, one thing per lesson.

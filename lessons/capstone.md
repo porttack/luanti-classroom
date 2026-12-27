@@ -15,4 +15,6 @@ Part of the [lessons](/lessons/). Roster 5: merged rivals.
 19. Build day two and rehearsal. Every member speaks for at least thirty seconds. Rehearsal isn't optional, and it's where quiet kids get scaffolded instead of skipped.
 20. Showcase. An invited audience (admin, families, another grade) walks the world and the museum and judges against the published rubric. Ends with the final reflection and the count of how many people you've been on a team with.
 
+Printables: the [capstone rubric](/capstone-rubric/) for teams and the [visitor card](/capstone-visitor-card/) for the showcase.
+
 Previous: [Instructing the world](/lessons/instructing/).
