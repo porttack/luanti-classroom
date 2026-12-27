@@ -21,6 +21,8 @@ An extra lesson for the teams phase: [capture the flag](/lessons/capture-the-fla
 
 For a class with less time, [the 15 to 30 minute format](/lessons/short-challenges/) is a bank of single-session challenges.
 
+Things not tried yet are on the [ideas page](/lessons/ideas/). Lesson libraries and research by other people are on the [references page](/references/).
+
 ### Showing off, designed
 
 Kids want an audience, and an unstructured gallery walk teaches nothing, so each of these carries a written task.
