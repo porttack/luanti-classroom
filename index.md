@@ -7,6 +7,7 @@ permalink: /
 <!-- DRAFT NOTES (delete before publishing)
 The picture on this page is a composite made 2026-12-26: Eric's screenshot of the hub (also in the blog post) beside a render of the dashboard page with invented sample students and no real names. It is not a screenshot of a live session.
 Home page text is Claude's. Every claim comes from the pages it links to (hub-world, classroom-mod, server-setup), written and tested on Eric's own Mac with his own classes.
+The Play the demo button and its one line are Claude's (2026-12-26). The demo is tested in Chrome on a Mac only.
 NOT checked: that anyone but Eric has run this; what a district IT department needs to approve it; privacy or student-data policy questions (the page says nothing about them on purpose);
 whether a lawyer agrees that GPL 3 or later is right for mod/ (it was chosen so the mod can run with VoxeLibre, which is GPL, without the derivative-work question); the Luanti and VoxeLibre names and logos (no logo is used here).
 Eric decides: the wording of "Who this is for," whether to name Build Lab here, and whether to add a browser-play section once that is looked into. -->
@@ -20,6 +21,9 @@ I built it for my own middle and high school classes, where it is a brain break,
 ![The hub with five gates on the left, and the teacher dashboard in a narrow pane on the right listing students, their teams and where they are](/assets/img/lab-with-dashboard.jpg)
 
 *The game on the left, the teacher dashboard beside it on the right. The students in the pane are sample names.*
+
+<p class="play"><a class="button" href="https://porttack.github.io/luanti-demo/">Play the demo</a>
+<span>Walk the hub with five pretend students. About 52 MB the first time. Use a computer with a keyboard and mouse.</span></p>
 
 ## What it does
 
