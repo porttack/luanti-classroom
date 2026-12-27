@@ -7,6 +7,7 @@
 const NAME = /^[A-Za-z0-9_-]{1,20}$/;
 const MAX_CLASS = 10;
 const MAX_TEAM = 10;
+const ROLES = 4;
 const PLACES = ['creative', 'ocean', 'survival', 'pvp', 'museum'];
 
 const isClass = (n) => Number.isInteger(n) && n >= 0 && n <= MAX_CLASS;
@@ -54,6 +55,23 @@ export function checkCommand(body) {
       if (typeof body.name !== 'string' || !NAME.test(body.name)) return { error: 'bad name' };
       if (!Number.isInteger(body.team) || body.team < 0 || body.team > MAX_TEAM) return { error: 'bad team' };
       return { cmd: { cmd: 'team_set', name: body.name, team: body.team } };
+    }
+    case 'role_set':
+      if (typeof body.name !== 'string' || !NAME.test(body.name)) return { error: 'bad name' };
+      if (!Number.isInteger(body.role) || body.role < 0 || body.role > ROLES) return { error: 'bad role' };
+      return { cmd: { cmd: 'role_set', name: body.name, role: body.role } };
+    case 'role_def': {
+      if (!Number.isInteger(body.role) || body.role < 1 || body.role > ROLES) return { error: 'bad role' };
+      if (typeof body.name !== 'string') return { error: 'no name' };
+      if (![body.place, body.dig, body.fly].every((v) => typeof v === 'boolean')) return { error: 'bad setting' };
+      const name = body.name.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 20);
+      return { cmd: { cmd: 'role_def', role: body.role, name, place: body.place, dig: body.dig, fly: body.fly } };
+    }
+    case 'role_all': {
+      const c = className(body.class);
+      if (c === null) return { error: 'bad class' };
+      if (!['deal', 'rotate', 'clear'].includes(body.how)) return { error: 'bad request' };
+      return { cmd: { cmd: 'role_all', class: c, how: body.how } };
     }
     case 'team_name': {
       if (!Number.isInteger(body.team) || body.team < 1 || body.team > MAX_TEAM) return { error: 'bad team' };

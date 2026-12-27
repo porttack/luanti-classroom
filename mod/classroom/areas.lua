@@ -338,7 +338,7 @@ return function(C)
 			end
 		end
 		if not C.is_staff(name) then
-			set_fly(name, rule.mode == "creative")
+			set_fly(name, rule.mode == "creative" and (not C.role_allows or C.role_allows(name, "fly", region)))
 		end
 		if rule.mode == "survival" and came_from and rules[came_from].mode == "creative" then
 			player:set_hp(player:get_properties().hp_max or 20)
@@ -351,6 +351,14 @@ return function(C)
 			name, region, rule.mode, rule.inv))
 	end
 	C.area_enter = enter
+	-- A team role changed (roles.lua): flying may be on or off now.
+	function C.refresh_fly(player)
+		local name = player:get_player_name()
+		local region = region_of_player(player)
+		if region and not C.is_staff(name) then
+			set_fly(name, rules[region].mode == "creative" and C.role_allows(name, "fly", region))
+		end
+	end
 	C.area_state = state
 
 	local function go_home(player, message)

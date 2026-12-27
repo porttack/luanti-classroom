@@ -30,7 +30,7 @@
     const students = ROSTER.map(([name, cls, computer], i) => ({
       name, class: cls, computer,
       online: i !== 4, wait: i === 4 ? 8 : 0, // Bolt arrives a little after the page opens
-      allowed: true, paused: false, team: 0,
+      allowed: true, paused: false, team: 0, role: 0,
       area: i === 1 ? 'creative' : 'hub',
       built: { creative: [42, 118, 7, 63, 0][i], ocean: [0, 24, 0, 11, 0][i] }, limits: {},
       ping: 35 + Math.floor(rnd() * 40), spike: 0, afk: false, idle: 0,
@@ -40,6 +40,7 @@
     let nextId = 1;
     let mute = false;
     let share = false;
+    const roles = ['Architect', 'Quartermaster', 'Timekeeper', 'Presenter'].map((name) => ({ name, place: true, dig: true, fly: true }));
     const teamNames = {};
     const teamName = (t) => teamNames[t] || TEAMS[t - 1].name;
     const closed = new Set();
@@ -74,8 +75,8 @@
         if (s.spike > 0) s.spike--; else if (rnd() < 0.01) s.spike = 5;
         if (s.afk) { s.idle += dt; if (rnd() < 0.02) { s.afk = false; s.idle = 0; } }
         else if (rnd() < 0.01) s.afk = true;
-        // Building, in the places where blocks are counted.
-        if (!s.paused && !s.afk && s.built[s.area] !== undefined && rnd() < 0.3) s.built[s.area] += 1 + Math.floor(rnd() * 3);
+        // Building, in the places where blocks are counted, unless the role can't place.
+        if (!s.paused && !s.afk && s.built[s.area] !== undefined && (!s.role || roles[s.role - 1].place) && rnd() < 0.3) s.built[s.area] += 1 + Math.floor(rnd() * 3);
         const inGame = games.some((g) => g.class === s.class && g.teams.includes(s.team));
         if (!s.paused && !s.afk && !inGame && rnd() < 0.05) s.area = weightedArea(s);
         if (rnd() < 0.002) { s.online = false; s.wait = 10 + Math.floor(rnd() * 20); }
@@ -107,7 +108,7 @@
       }
     }
 
-    const details = (s) => ({ built_creative: s.built.creative, built_ocean: s.built.ocean, limits: { ...s.limits } });
+    const details = (s) => ({ role: s.role, built_creative: s.built.creative, built_ocean: s.built.ocean, limits: { ...s.limits } });
 
     function state() {
       const players = students.filter((s) => s.online).map((s) => ({
@@ -122,7 +123,7 @@
         class: g.class, goal: g.goal, teams: g.teams, score: g.score, carriers: g.carriers, starting: g.starting > 0,
       }));
       return {
-        t: now, age_s: 0, stale: false, max_class: 2, team_share: share,
+        t: now, age_s: 0, stale: false, max_class: 2, team_share: share, role_defs: roles.map((r) => ({ ...r })),
         team_defs: TEAMS.map((d, i) => ({ name: teamName(i + 1), color: d.color, colour: d.name })), ctf, players, not_online, results, mute,
         server: { players: players.length, lag_max: 0.02, uptime: 3600, frozen: false, locked: false },
         places: AREAS.filter((a) => a !== 'hub').map((key) => ({ key, open: !closed.has(key) })),
@@ -157,6 +158,26 @@
         case 'visit': return game ? one(() => {}) : { status: 400, data: { error: 'The demo has no game to walk around in.' } };
         case 'team_set': return one((s) => { s.team = b.team; });
         case 'team_clear': return many((s) => { s.team = 0; });
+        case 'role_set': return one((s) => { s.role = b.role; });
+        case 'role_def':
+          roles[b.role - 1] = { name: b.name || roles[b.role - 1].name, place: b.place, dig: b.dig, fly: b.fly };
+          return { status: 200, data: { ok: true } };
+        case 'role_all': {
+          const who = students.filter((s) => inClass(s, b.class));
+          if (b.how === 'clear') who.forEach((s) => { s.role = 0; });
+          else if (b.how === 'rotate') who.forEach((s) => { if (s.role) s.role = (s.role % roles.length) + 1; });
+          else {
+            const next = {};
+            let given = 0;
+            for (const s of shuffle(who.slice())) {
+              const key = s.class + ':' + s.team;
+              s.role = s.team ? ((next[key] = (next[key] || 0) + 1) - 1) % roles.length + 1 : 0;
+              if (s.role) given++;
+            }
+            if (!given) result(false, 'Put students on teams first');
+          }
+          return { status: 200, data: { ok: true } };
+        }
         case 'team_name':
           if (b.name && b.name !== TEAMS[b.team - 1].name) teamNames[b.team] = b.name; else delete teamNames[b.team];
           return { status: 200, data: { ok: true } };

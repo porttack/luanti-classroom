@@ -54,6 +54,9 @@
   #brushline { margin-top: 6px; padding: 4px 6px; background: #3d78b8; border-radius: 4px; font-size: 12px; display: flex; gap: 6px; align-items: center; }
   #brushline span { flex: 1; }
   #list li.brushing label { cursor: copy; }
+  .role { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; }
+  .role input[type=text] { padding: 1px 5px; font-size: 12px; }
+  .role label { display: flex; align-items: center; gap: 2px; }
   .tiny { padding: 1px 6px; font-size: 12px; }
   .teamdot { width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 1.5px solid #7f8a96; flex: none; }
   .icon { padding: 2px 3px; line-height: 0; }
@@ -116,6 +119,16 @@
         <select id="cgoal" aria-label="Points to win" style="flex:none;padding:1px 4px;font-size:12px" title="Points to win"><option>1</option><option>2</option><option selected>3</option><option>5</option><option>10</option></select>
         <button id="cstart" class="tiny" type="button" title="Start capture the flag for the one class chosen above. Needs students on two or more teams.">Start flag game</button>
         <button id="cstop" class="tiny warn" type="button" title="End the game for the chosen class">Stop</button>
+      </div>
+    </details>
+    <details id="rolebox" class="row" style="display:block" hidden>
+      <summary style="cursor:pointer;font-size:12px">Team roles</summary>
+      <div id="roledefs" title="What each role can do in creative and ocean. A student with no role can do everything."></div>
+      <div class="assign" id="rolechips" role="group" aria-label="Assign students a role"><span>Assign</span></div>
+      <div class="row">
+        <button id="rdeal" class="tiny" type="button" title="Give the roles around each team, at random">Deal to teams</button>
+        <button id="rrotate" class="tiny" type="button" title="Everyone moves to the next role">Rotate</button>
+        <button id="rclear" class="tiny" type="button" title="Take the roles away in these classes">Clear</button>
       </div>
     </details>
     <div id="brushline" hidden><span id="brushtext"></span><button id="brushdone" class="tiny" type="button">Done</button></div>
@@ -242,6 +255,8 @@ function renderPlaces() {
 // The thin line under a student: what they are kept from, and, if asked for, what they have built.
 function subLine(p) {
   const bits = [];
+  const role = (state.role_defs || [])[held('role', p) - 1];
+  if (role) bits.push(document.createTextNode(role.name));
   for (const k of ['survival', 'pvp']) {
     const l = p.limits && p.limits[k];
     if (l) { const b = document.createElement('b'); b.textContent = PLACE_NAMES[k] + (l === 'ban' ? ' banned' : ' look only'); bits.push(b); }
@@ -275,7 +290,7 @@ function limitRow(p, place) {
 }
 
 // Assign mode: pick a team (or role) above, then tap students to put them in it.
-let brush = null; // { kind: 'team', n } where n 0 means take it away
+let brush = null; // { kind: 'team' or 'role', n } where n 0 means take it away
 const holds = new Map(); // kind:name -> { value, until }, so a tap shows at once
 function held(kind, p) {
   const key = kind + ':' + p.name;
@@ -288,6 +303,7 @@ function paint(p) {
   const value = held(brush.kind, p) === brush.n ? 0 : brush.n;
   holds.set(brush.kind + ':' + p.name, { value, until: Date.now() + 5000 });
   if (brush.kind === 'team') command({ cmd: 'team_set', name: p.name, team: value });
+  else command({ cmd: 'role_set', name: p.name, role: value });
   render();
 }
 function setBrush(b) {
@@ -333,10 +349,58 @@ function renderTeams(people) {
   if (!(shareHold > Date.now())) $('tshare').checked = state.team_share === true;
   const d = brush && brush.kind === 'team' && defs[brush.n - 1];
   $('teamnamerow').hidden = !d;
+  renderRoles(people);
   $('brushline').hidden = !brush;
   if (brush && brush.kind === 'team') {
     $('brushtext').textContent = brush.n ? 'Tap students to put them on the ' + d.name + ' team.' : 'Tap students to take them off their team.';
+  } else if (brush) {
+    const role = (state.role_defs || [])[brush.n - 1];
+    $('brushtext').textContent = role ? 'Tap students to make them ' + role.name + '.' : 'Tap students to take their role away.';
   }
+}
+
+// Each role: its name and what it may do.
+const ABILITIES = [['place', 'Place'], ['dig', 'Break'], ['fly', 'Fly']];
+const roleHold = []; // per role, until when not to overwrite what was just changed
+function renderRoles(people) {
+  const roles = state.role_defs || [];
+  $('rolebox').hidden = !roles.length;
+  if (!roles.length) return;
+  const box = $('roledefs');
+  if (box.children.length !== roles.length) {
+    box.textContent = '';
+    roles.forEach((_, i) => {
+      const row = document.createElement('div'); row.className = 'role';
+      const name = document.createElement('input'); name.type = 'text'; name.maxLength = 20; name.setAttribute('aria-label', 'Role ' + (i + 1) + ' name');
+      row.appendChild(name);
+      const boxes = ABILITIES.map(([key, text]) => {
+        const label = document.createElement('label');
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.key = key;
+        label.append(cb, text); row.appendChild(label);
+        return cb;
+      });
+      const send = () => {
+        roleHold[i] = Date.now() + 5000;
+        const cmd = { cmd: 'role_def', role: i + 1, name: name.value };
+        for (const cb of boxes) cmd[cb.dataset.key] = cb.checked;
+        command(cmd);
+      };
+      name.addEventListener('change', send);
+      for (const cb of boxes) cb.addEventListener('change', send);
+      box.appendChild(row);
+    });
+  }
+  [...box.children].forEach((row, i) => {
+    if (roleHold[i] > Date.now()) return;
+    const name = row.querySelector('input[type=text]');
+    if (document.activeElement !== name) name.value = roles[i].name;
+    for (const cb of row.querySelectorAll('input[type=checkbox]')) cb.checked = roles[i][cb.dataset.key];
+  });
+  const count = (n) => people.filter((p) => held('role', p) === n).length;
+  chipsFor($('rolechips'), 'role', [
+    ...roles.map((r, i) => ({ n: i + 1, text: r.name + ' ' + count(i + 1), title: r.name + ': ' + count(i + 1) + ' students' })),
+    { n: 0, text: 'none', title: 'Take students\u2019 roles away' },
+  ]);
 }
 let shareHold = 0;
 
@@ -538,6 +602,10 @@ $('mute').addEventListener('change', async () => {
 });
 $('showsel').addEventListener('change', render);
 $('brushdone').addEventListener('click', () => setBrush(null));
+const roleAll = (how) => command({ cmd: 'role_all', class: classArg(), how });
+$('rdeal').addEventListener('click', () => { if (confirm('Deal new roles around each team in ' + whereText() + '?')) roleAll('deal'); });
+$('rrotate').addEventListener('click', () => roleAll('rotate'));
+$('rclear').addEventListener('click', () => { if (confirm('Take every role away in ' + whereText() + '?')) roleAll('clear'); });
 $('trename').addEventListener('click', () => {
   if (brush && brush.kind === 'team' && brush.n > 0) command({ cmd: 'team_name', team: brush.n, name: $('tname').value });
 });

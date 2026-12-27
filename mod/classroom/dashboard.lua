@@ -160,6 +160,7 @@ return function(C)
 		if not C.hub_mode then return end
 		entry.built_creative = C.placed_count(name, "creative")
 		entry.built_ocean = C.placed_count(name, "ocean")
+		entry.role = C.role_of(name)
 		local s, p = C.limit_of(name, "survival"), C.limit_of(name, "pvp")
 		if s or p then entry.limits = { survival = s, pvp = p } end
 	end
@@ -216,6 +217,7 @@ return function(C)
 			default_allowed = default_allowed,
 			team_defs = C.team_list(),
 			team_share = C.team_share(),
+			role_defs = C.hub_mode and C.role_list() or nil,
 			places = C.hub_mode and C.places_status() or nil,
 			ctf = C.ctf_status(),
 			players = players,
@@ -470,6 +472,65 @@ return function(C)
 			C.set_team(name, t)
 			C.teams_save()
 			return true, name .. (t == 0 and " has no team" or (" is on the " .. C.team_name(t) .. " team"))
+		end,
+		role_set = function(cmd)
+			local name, r = cmd.name, cmd.role
+			if not C.hub_mode then return false, "This world has no roles" end
+			if type(name) ~= "string" or not name:match("^[%w_-]+$") then return false, "bad name" end
+			if untargeted(name) then return false, name .. " is staff" end
+			if not C.roster_get(name) then return false, name .. " is not on the roster" end
+			if type(r) ~= "number" or (r ~= 0 and not C.role_list()[r]) then return false, "bad role" end
+			C.set_role(name, r)
+			C.roles_save()
+			return true, name .. (r == 0 and " has no role" or (" is the " .. C.role_list()[r].name))
+		end,
+		role_def = function(cmd)
+			if not C.hub_mode or type(cmd.role) ~= "number" or not C.role_list()[cmd.role] or type(cmd.name) ~= "string" then
+				return false, "bad request"
+			end
+			C.set_role_def(cmd.role, cmd.name, cmd)
+			return true, C.role_list()[cmd.role].name .. " updated"
+		end,
+		-- "deal" gives the roles around each team at random; "rotate" moves everyone on by one;
+		-- "clear" takes them away.
+		role_all = function(cmd)
+			local class, how = class_arg(cmd.class), cmd.how
+			if not C.hub_mode or class == nil or (how ~= "deal" and how ~= "rotate" and how ~= "clear") then
+				return false, "bad request"
+			end
+			local roles, k = #C.role_list(), 0
+			local teams = {}
+			for _, name in ipairs(C.roster_names()) do
+				if in_classes(class, name) and not untargeted(name) then
+					if how == "rotate" then
+						local r = C.role_of(name)
+						if r then C.set_role(name, r % roles + 1) k = k + 1 end
+					else
+						if how == "clear" then C.set_role(name, 0) k = k + 1 end
+						local t = C.team_of(name)
+						if how == "deal" and t then
+							local key = C.class_of(name) * 100 + t
+							teams[key] = teams[key] or {}
+							table.insert(teams[key], name)
+						elseif how == "deal" then
+							C.set_role(name, 0)
+						end
+					end
+				end
+			end
+			for _, members in pairs(teams) do
+				for i = #members, 2, -1 do
+					local j = math.random(i)
+					members[i], members[j] = members[j], members[i]
+				end
+				for i, name in ipairs(members) do
+					C.set_role(name, (i - 1) % roles + 1)
+					k = k + 1
+				end
+			end
+			if how == "deal" and k == 0 then return false, "Put students on teams first" end
+			C.roles_save()
+			return true, k .. " roles " .. (how == "deal" and "given" or how == "rotate" and "rotated" or "cleared")
 		end,
 		team_name = function(cmd)
 			local t = cmd.team

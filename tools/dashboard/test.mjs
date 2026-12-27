@@ -210,3 +210,25 @@ test('teams: ten of them, with your own names', () => {
   sim.handle('/api/command', { cmd: 'team_name', team: 9, name: '' });
   assert.equal(sim.state().team_defs[8].name, 'Brown');
 });
+
+test('roles: set what each may do, deal them to teams, rotate', () => {
+  const def = { cmd: 'role_def', role: 2, name: 'Quartermaster', place: true, dig: false, fly: true };
+  assert.deepEqual(checkCommand(def).cmd, def);
+  assert.ok(checkCommand({ ...def, dig: 'no' }).error);
+  assert.ok(checkCommand({ cmd: 'role_set', name: 'Sy001', role: 5 }).error);
+  assert.ok(checkCommand({ cmd: 'role_all', class: 'all', how: 'burn' }).error);
+  const sim = createSim({ random: seeded(9), t0: 1000 });
+  const send = (b) => sim.handle('/api/command', b);
+  send(def);
+  assert.equal(sim.state().role_defs[1].dig, false);
+  send({ cmd: 'team_set', name: 'Sprocket', team: 1 });
+  send({ cmd: 'team_set', name: 'Gizmo', team: 1 });
+  send({ cmd: 'role_all', class: 'all', how: 'deal' });
+  const roleOf = (n) => [...sim.state().players, ...sim.state().not_online].find((p) => p.name === n).role;
+  assert.deepEqual([roleOf('Sprocket'), roleOf('Gizmo')].sort(), [1, 2]);
+  assert.equal(roleOf('Widget'), 0);
+  send({ cmd: 'role_all', class: 'all', how: 'rotate' });
+  assert.deepEqual([roleOf('Sprocket'), roleOf('Gizmo')].sort(), [2, 3]);
+  send({ cmd: 'role_all', class: 'all', how: 'clear' });
+  assert.equal(roleOf('Sprocket'), 0);
+});
