@@ -233,3 +233,5 @@ echo hello | nc -u -w1 SERVER-IP 30001
 /setpassword TestS newpassword
 /clearobjects
 ```
+
+Students can type `/notes` to write or change their answer to the question you asked from the [dashboard](/dashboard/).

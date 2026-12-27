@@ -85,7 +85,7 @@ MariaC 12
 AvaL 3 100
 ```
 
-- Names must match exactly, capital letters included. Lines starting with `#` are ignored.
+- The game needs names exactly as written, capital letters included. The web sign-in page fixes capitals, spaces and periods by itself (see the [dashboard](/dashboard/)); in the desktop app, a student with the wrong capitals is told the right spelling. Lines starting with `#` are ignored.
 - Without a Z, the student gets the default row, 50. Change it with `classroom_default_z = 50` in `data/main-config/minetest.conf`. A class that shares the world but uses another row puts its Z on each line.
 - A name with no computer number can join but has no strip, so they can't build until you add one. In class, `/roster add EricB 7` does it in seconds.
 - The file is read again every time someone tries to join, so you can edit it without a restart.

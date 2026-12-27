@@ -39,7 +39,7 @@ Teachers (anyone with the `server` privilege) are never blocked, paused, sent or
 
 A Luanti mod cannot open a port. The `classroom` mod (`dashboard.lua`) writes `<world>/dashboard/state.json` every two seconds and reads commands from `<world>/dashboard/commands.jsonl`. The dashboard program (`tools/dashboard/server.mjs`) serves the page, checks the teacher password, and passes commands along. It never touches the game connection, so the browser proxy is not involved.
 
-The mod accepts only a fixed list of commands: allow and block (one student, or the chosen classes, or only those not online), pause and resume (one student or a class), hub, kick and say, clearing a password, visiting a plot, teams and the flag game, opening and closing a place, and one student's limit in survival or PvP. The allow and block choices are saved in `<world>/dashboard/allowed.json`. A student with no saved choice gets `classroom_default_allowed` (true unless you set it to false in `minetest.conf`).
+The mod accepts only a fixed list of commands: allow and block (one student, or the chosen classes, or only those not online), pause and resume (one student or a class), hub, kick and say, clearing a password, visiting a plot, teams, team names and roles, the flag game, the notes question, opening and closing a place, and one student's limit in survival or PvP. The allow and block choices are saved in `<world>/dashboard/allowed.json`. A student with no saved choice gets `classroom_default_allowed` (true unless you set it to false in `minetest.conf`).
 
 The program has to run on the same computer as the server, since it reads the world folder.
 
