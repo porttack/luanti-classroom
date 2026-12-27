@@ -286,6 +286,12 @@ return function(C)
 			return_flag(c.game, c.flag, name .. " is out.")
 		end
 	end
+	function C.ctf_drop(name)
+		local c = carrying[name]
+		if c then
+			return_flag(c.game, c.flag, name .. " is out.")
+		end
+	end
 	core.register_on_dieplayer(lose_flag)
 	core.register_on_leaveplayer(function(player)
 		lose_flag(player)

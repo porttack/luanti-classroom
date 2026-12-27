@@ -155,6 +155,15 @@ return function(C)
 		end
 	end
 
+	-- Block counts and per-student limits, added only where there is something to say.
+	local function add_student_details(entry, name)
+		if not C.hub_mode then return end
+		entry.built_creative = C.placed_count(name, "creative")
+		entry.built_ocean = C.placed_count(name, "ocean")
+		local s, p = C.limit_of(name, "survival"), C.limit_of(name, "pvp")
+		if s or p then entry.limits = { survival = s, pvp = p } end
+	end
+
 	local function snapshot()
 		local now = os.time()
 		local players, online = {}, {}
@@ -178,6 +187,7 @@ return function(C)
 				allowed = is_allowed(name),
 				team = C.team_of(name) or 0,
 			}
+			add_student_details(players[#players], name)
 		end
 		table.sort(players, function(a, b)
 			if a.staff ~= b.staff then return a.staff end
@@ -190,6 +200,7 @@ return function(C)
 			if not online[name] and not untargeted(name) then
 				local e = C.roster_get(name)
 				not_online[#not_online + 1] = { name = name, class = e.class or 0, computer = e.computer, allowed = is_allowed(name), team = C.team_of(name) or 0 }
+				add_student_details(not_online[#not_online], name)
 			end
 		end
 		return {
@@ -204,6 +215,7 @@ return function(C)
 			max_class = C.max_class,
 			default_allowed = default_allowed,
 			team_defs = C.TEAMS,
+			places = C.hub_mode and C.places_status() or nil,
 			ctf = C.ctf_status(),
 			players = players,
 			not_online = not_online,
@@ -290,6 +302,26 @@ return function(C)
 	end
 
 	local handlers = {
+		area_open = function(cmd)
+			if not C.hub_mode then return false, "This world has no places to close" end
+			local known = false
+			for _, k in ipairs(C.PLACES) do known = known or k == cmd.place end
+			if not known or type(cmd.open) ~= "boolean" then return false, "bad request" end
+			C.set_area_open(cmd.place, cmd.open)
+			return true, cmd.place .. (cmd.open and " opened" or " closed")
+		end,
+		-- What one student may do in survival or pvp: play, look only, or kept out.
+		limit = function(cmd)
+			local name, place, level = cmd.name, cmd.place, cmd.level
+			if not C.hub_mode then return false, "This world has no places" end
+			if type(name) ~= "string" or not name:match("^[%w_-]+$") then return false, "bad name" end
+			if untargeted(name) then return false, name .. " is staff" end
+			if not C.roster_get(name) then return false, name .. " is not on the roster" end
+			if place ~= "survival" and place ~= "pvp" then return false, "bad place" end
+			if level ~= "play" and level ~= "look" and level ~= "ban" then return false, "bad level" end
+			C.set_limit(name, place, level)
+			return true, name .. ": " .. place .. " " .. (level == "play" and "can play" or level == "look" and "look only" or "banned")
+		end,
 		pause = function(cmd)
 			local player, err = student(cmd.name)
 			if not player then return false, err end
@@ -419,6 +451,9 @@ return function(C)
 			local teacher = core.get_player_by_name(who)
 			if not teacher then return false, "You are not in the game" end
 			if teacher:get_attach() then return false, "You can't move right now" end
+			local place = cmd.place == "ocean" and "ocean" or "creative"
+			local why = C.hub_mode and C.area_block(who, place)
+			if why then return false, why .. " Open it first." end
 			local pos = C.spot_pos and C.spot_pos(name, cmd.place == "ocean" and "ocean" or nil)
 			if not pos then return false, name .. " has no plot" end
 			teacher:set_pos(pos)

@@ -79,15 +79,16 @@ return function(C)
 	local function save_bans()
 		storage:set_string("bans", core.serialize(bans))
 	end
-	-- Why a student may not be in a place, or nil if they may.
+	-- Why a player may not be in a place, or nil if they may. A closed place is closed to
+	-- everyone, teachers too. Bans never apply to staff.
 	function C.area_block(name, key)
-		if C.is_staff(name) or key == "hub" then
+		if key == "hub" then
 			return nil
 		end
 		if closed[key] then
 			return "The " .. key .. " area is closed right now."
 		end
-		if bans[name] and bans[name][key] then
+		if bans[name] and bans[name][key] and not C.is_staff(name) then
 			return "You are not allowed in the " .. key .. " area right now. Ask your teacher."
 		end
 		return nil
@@ -97,6 +98,51 @@ return function(C)
 		closed[key] = (not open) or nil
 		storage:set_string("closed", core.serialize(closed))
 		labels_version = labels_version + 1
+		if key == "pvp" and not open and C.ctf_stop then
+			for class = 0, C.max_class do C.ctf_stop(class, "PvP was closed.") end
+		end
+	end
+
+	C.PLACES = { "creative", "ocean", "survival", "pvp", "museum" }
+	C.set_area_open = set_open
+	function C.places_status()
+		local out = {}
+		for i, key in ipairs(C.PLACES) do out[i] = { key = key, open = not closed[key] } end
+		return out
+	end
+
+	-- Limits on one student in one place: "ban" keeps them out, "look" lets them walk around
+	-- but takes away their abilities there (see areas.lua). "ban" wins if both are set.
+	local looks = core.deserialize(storage:get_string("looks") or "") or {}
+	function C.limit_of(name, key)
+		if bans[name] and bans[name][key] then return "ban" end
+		if looks[name] and looks[name][key] then return "look" end
+		return nil
+	end
+	local function put(set, name, key, on)
+		set[name] = set[name] or {}
+		set[name][key] = on or nil
+		if next(set[name]) == nil then set[name] = nil end
+	end
+	-- Make a change to a student's limits take effect now rather than at the next portal.
+	function C.apply_limits(name)
+		local player = core.get_player_by_name(name)
+		local here = player and C.region_of(player:get_pos())
+		if here and C.limit_of(name, here) and C.ctf_drop then C.ctf_drop(name) end
+		if not player then return end
+		local why = here and C.area_block(name, here)
+		if why then
+			C.go_home(player, why)
+		elseif here and C.apply_abilities then
+			C.apply_abilities(player, here)
+		end
+	end
+	function C.set_limit(name, key, level) -- level: "play", "look" or "ban"
+		put(bans, name, key, level == "ban")
+		put(looks, name, key, level == "look")
+		save_bans()
+		storage:set_string("looks", core.serialize(looks))
+		C.apply_limits(name)
 	end
 	local function label_text(key)
 		local t = portal_defs[key].label
@@ -672,6 +718,7 @@ return function(C)
 		if not AREA_VERSION[name] then
 			return false, "Usage: /hub rebuild museum, creative or ocean"
 		end
+		if C.counts_clear then C.counts_clear(name) end
 		storage:set_string(name .. "_built", "")
 		storage:set_string("creative_marks", "")
 		if name == "museum" then
@@ -976,6 +1023,9 @@ return function(C)
 			if not player then
 				return false, "You are not online."
 			end
+			if closed[area] then
+				return false, "The " .. area .. " area is closed. /world open " .. area .. " opens it."
+			end
 			local class = tonumber(cls)
 			if class and class > C.max_class then
 				return false, "Class numbers go from 0 to " .. C.max_class .. "."
@@ -1057,11 +1107,7 @@ return function(C)
 					if bans[who] and next(bans[who]) == nil then bans[who] = nil end
 				end
 				save_bans()
-				local target = core.get_player_by_name(who)
-				local here = target and C.region_of(target:get_pos())
-				if verb == "ban" and target and here and bans[who][here] then
-					C.go_home(target, "You are not allowed in the " .. here .. " area right now.")
-				end
+				C.apply_limits(who)
 				local left = {}
 				for k in pairs(bans[who] or {}) do left[#left + 1] = k end
 				table.sort(left)
@@ -1094,7 +1140,7 @@ return function(C)
 				set_open(k, verb == "open")
 			end
 			return true, (verb == "open" and "Opened" or "Closed") .. ". Now: " .. listing()
-				.. (verb == "close" and ". Students inside go back to the hub within a second. Staff can still enter with /area." or "")
+				.. (verb == "close" and ". Anyone inside, teachers too, goes back to the hub within a second." or "")
 		end,
 	})
 	-- Remove the mobs that have spawned. Only mobs in loaded map are found, which is where

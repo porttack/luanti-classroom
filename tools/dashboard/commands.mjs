@@ -6,6 +6,7 @@
 
 const NAME = /^[A-Za-z0-9_-]{1,20}$/;
 const MAX_CLASS = 10;
+const PLACES = ['creative', 'ocean', 'survival', 'pvp', 'museum'];
 
 const isClass = (n) => Number.isInteger(n) && n >= 0 && n <= MAX_CLASS;
 
@@ -38,6 +39,16 @@ export function checkCommand(body) {
       if (body.place !== 'plot' && body.place !== 'ocean') return { error: 'bad place' };
       return { cmd: { cmd: 'visit', name: body.name, place: body.place } };
     }
+    case 'area_open':
+      if (!PLACES.includes(body.place)) return { error: 'bad place' };
+      if (typeof body.open !== 'boolean') return { error: 'bad setting' };
+      return { cmd: { cmd: 'area_open', place: body.place, open: body.open } };
+    // What one student may do in survival or pvp.
+    case 'limit':
+      if (typeof body.name !== 'string' || !NAME.test(body.name)) return { error: 'bad name' };
+      if (body.place !== 'survival' && body.place !== 'pvp') return { error: 'bad place' };
+      if (!['play', 'look', 'ban'].includes(body.level)) return { error: 'bad level' };
+      return { cmd: { cmd: 'limit', name: body.name, place: body.place, level: body.level } };
     case 'team_set': {
       if (typeof body.name !== 'string' || !NAME.test(body.name)) return { error: 'bad name' };
       if (!Number.isInteger(body.team) || body.team < 0 || body.team > 6) return { error: 'bad team' };

@@ -31,12 +31,17 @@
       online: i !== 4, wait: i === 4 ? 8 : 0, // Bolt arrives a little after the page opens
       allowed: true, paused: false, team: 0,
       area: i === 1 ? 'creative' : 'hub',
+      built: { creative: [42, 118, 7, 63, 0][i], ocean: [0, 24, 0, 11, 0][i] }, limits: {},
       ping: 35 + Math.floor(rnd() * 40), spike: 0, afk: false, idle: 0,
     }));
     let games = []; // capture the flag, one per class
     let results = [];
     let nextId = 1;
     let mute = false;
+    const closed = new Set();
+    // May this student be in this place?
+    const may = (s, area) => area === 'hub' || (!closed.has(area) && s.limits[area] !== 'ban');
+    const sendHome = () => { for (const s of students) if (!may(s, s.area)) s.area = 'hub'; };
     let game = null; // set by connect(): a page with a real world beside the pane hears every command
 
     const find = (name) => students.find((s) => s.name === name);
@@ -44,8 +49,9 @@
     const pick = (list) => list[Math.floor(rnd() * list.length)];
     const result = (ok, text) => { results.push({ id: nextId++, ok, text }); if (results.length > 20) results.shift(); };
 
-    function weightedArea(except) {
-      const list = AREAS.filter((a) => a !== except);
+    function weightedArea(s) {
+      const list = AREAS.filter((a) => a !== s.area && may(s, a));
+      if (!list.length) return s.area;
       const w = list.map((a) => WEIGHT[AREAS.indexOf(a)]);
       let r = rnd() * w.reduce((x, y) => x + y, 0);
       for (let i = 0; i < list.length; i++) { r -= w[i]; if (r < 0) return list[i]; }
@@ -64,8 +70,10 @@
         if (s.spike > 0) s.spike--; else if (rnd() < 0.01) s.spike = 5;
         if (s.afk) { s.idle += dt; if (rnd() < 0.02) { s.afk = false; s.idle = 0; } }
         else if (rnd() < 0.01) s.afk = true;
+        // Building, in the places where blocks are counted.
+        if (!s.paused && !s.afk && s.built[s.area] !== undefined && rnd() < 0.3) s.built[s.area] += 1 + Math.floor(rnd() * 3);
         const inGame = games.some((g) => g.class === s.class && g.teams.includes(s.team));
-        if (!s.paused && !s.afk && !inGame && rnd() < 0.05) s.area = weightedArea(s.area);
+        if (!s.paused && !s.afk && !inGame && rnd() < 0.05) s.area = weightedArea(s);
         if (rnd() < 0.002) { s.online = false; s.wait = 10 + Math.floor(rnd() * 20); }
       }
       for (const g of games) tickGame(g);
@@ -95,14 +103,16 @@
       }
     }
 
+    const details = (s) => ({ built_creative: s.built.creative, built_ocean: s.built.ocean, limits: { ...s.limits } });
+
     function state() {
       const players = students.filter((s) => s.online).map((s) => ({
         name: s.name, staff: false, class: s.class, computer: s.computer, area: s.area,
         ping_ms: s.spike > 0 ? 450 + Math.floor((s.name.length * 37) % 250) : Math.round(s.ping),
-        idle_s: s.idle, paused: s.paused, allowed: s.allowed, team: s.team,
+        idle_s: s.idle, paused: s.paused, allowed: s.allowed, team: s.team, ...details(s),
       }));
       const not_online = students.filter((s) => !s.online).map((s) => ({
-        name: s.name, class: s.class, computer: s.computer, allowed: s.allowed, team: s.team,
+        name: s.name, class: s.class, computer: s.computer, allowed: s.allowed, team: s.team, ...details(s),
       }));
       const ctf = games.map((g) => ({
         class: g.class, goal: g.goal, teams: g.teams, score: g.score, carriers: g.carriers, starting: g.starting > 0,
@@ -110,6 +120,7 @@
       return {
         t: now, age_s: 0, stale: false, max_class: 2, team_defs: TEAMS, ctf, players, not_online, results, mute,
         server: { players: players.length, lag_max: 0.02, uptime: 3600, frozen: false, locked: false },
+        places: AREAS.filter((a) => a !== 'hub').map((key) => ({ key, open: !closed.has(key) })),
       };
     }
 
@@ -132,6 +143,12 @@
         case 'block_class': return many((s) => { s.allowed = false; s.online = false; s.paused = false; });
         case 'block_offline_class': return many((s) => { if (!s.online) s.allowed = false; });
         case 'say': return { status: 200, data: { ok: true } };
+        case 'area_open':
+          if (b.open) closed.delete(b.place); else closed.add(b.place);
+          if (b.place === 'pvp' && !b.open) games = [];
+          sendHome();
+          return { status: 200, data: { ok: true } };
+        case 'limit': return one((s) => { if (b.level === 'play') delete s.limits[b.place]; else s.limits[b.place] = b.level; sendHome(); });
         case 'visit': return game ? one(() => {}) : { status: 400, data: { error: 'The demo has no game to walk around in.' } };
         case 'team_set': return one((s) => { s.team = b.team; });
         case 'team_clear': return many((s) => { s.team = 0; });

@@ -37,7 +37,16 @@
   .status.at-survival { color: #8fd18b; } .status.at-pvp { color: #f08a8a; } .status.at-museum { color: #e6c86e; }
   .status.idle { color: #f0d27a; } .status.slow { color: #f0a8a8; } .status.paused { color: #f0a868; }
   .acts { flex: none; display: flex; gap: 3px; }
-  .more { flex-basis: 100%; display: flex; gap: 6px; padding: 2px 0 2px 24px; }
+  .more { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 6px; padding: 2px 0 2px 24px; }
+  .limit { flex-basis: 100%; display: flex; align-items: center; gap: 0; font-size: 12px; }
+  .limit span { width: 58px; color: #9aa5b0; }
+  .limit button { border-radius: 0; margin-left: -1px; }
+  .limit button.on { background: #3d78b8; border-color: #3d78b8; color: #fff; }
+  .limit button.on.off-limits { background: #8a2b2b; border-color: #8a2b2b; }
+  .sub { flex-basis: 100%; padding-left: 24px; margin-top: -3px; font-size: 12px; color: #8d99a5; }
+  .sub b { font-weight: 600; color: #f0a868; }
+  .places { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 12px; }
+  .places label { display: flex; align-items: center; gap: 4px; }
   .tiny { padding: 1px 6px; font-size: 12px; }
   .teamdot { width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 1.5px solid #7f8a96; flex: none; }
   .icon { padding: 2px 3px; line-height: 0; }
@@ -81,6 +90,10 @@
       <button id="resumeall" class="tiny" type="button">Resume online</button>
       <select id="showsel" aria-label="Show" style="padding:1px 4px;font-size:12px"><option value="all">Everyone</option><option value="online">Online</option><option value="blocked">Blocked</option></select>
     </div>
+    <details id="worldbox" class="row" style="display:block" hidden>
+      <summary id="worldsum" style="cursor:pointer;font-size:12px">Worlds</summary>
+      <div class="places" id="places" title="Unticked worlds are closed. Everyone in one, teachers too, goes back to the hub."></div>
+    </details>
     <details id="teambox" class="row" style="display:block">
       <summary style="cursor:pointer;font-size:12px">Teams, capture the flag</summary>
       <div class="row" style="margin-top:4px">
@@ -98,6 +111,8 @@
     <div class="row">
       <label style="font-size:12px;display:flex;gap:5px;align-items:center" title="Turns the game sound off in every browser client. The desktop game is not affected.">
         <input type="checkbox" id="mute"> Sound off for everyone</label>
+      <label id="countslabel" style="font-size:12px;display:flex;gap:5px;align-items:center;margin-left:auto" title="How many blocks each student has placed, and that are still there, in creative and in the ocean" hidden>
+        <input type="checkbox" id="showcounts"> Block counts</label>
     </div>
     <form class="row" id="sayform">
       <input type="text" id="saytext" maxlength="200" placeholder="Message to everyone">
@@ -180,6 +195,73 @@ function shownAllowed(p) {
   return p.allowed;
 }
 
+const PLACE_NAMES = { creative: 'Creative', ocean: 'Ocean', survival: 'Survival', pvp: 'PvP', museum: 'Museum' };
+const placeHold = new Map(); // key -> { open, until }, so a box does not jump back while the server catches up
+function renderPlaces() {
+  const places = state.places || [];
+  $('worldbox').hidden = !places.length;
+  $('countslabel').hidden = !places.length;
+  if (!places.length) return;
+  const box = $('places');
+  if (!box.children.length) {
+    for (const p of places) {
+      const label = document.createElement('label');
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.place = p.key;
+      cb.addEventListener('change', () => {
+        placeHold.set(p.key, { open: cb.checked, until: Date.now() + 5000 });
+        command({ cmd: 'area_open', place: p.key, open: cb.checked });
+        renderPlaces();
+      });
+      label.append(cb, PLACE_NAMES[p.key] || p.key);
+      box.appendChild(label);
+    }
+  }
+  const closed = [];
+  for (const p of places) {
+    const hold = placeHold.get(p.key);
+    const open = hold && hold.until > Date.now() && hold.open !== p.open ? hold.open : p.open;
+    const cb = box.querySelector('[data-place="' + p.key + '"]');
+    if (cb) cb.checked = open;
+    if (!open) closed.push(PLACE_NAMES[p.key] || p.key);
+  }
+  $('worldsum').textContent = closed.length ? 'Worlds (closed: ' + closed.join(', ') + ')' : 'Worlds (all open)';
+}
+
+// The thin line under a student: what they are kept from, and, if asked for, what they have built.
+function subLine(p) {
+  const bits = [];
+  for (const k of ['survival', 'pvp']) {
+    const l = p.limits && p.limits[k];
+    if (l) { const b = document.createElement('b'); b.textContent = PLACE_NAMES[k] + (l === 'ban' ? ' banned' : ' look only'); bits.push(b); }
+  }
+  if ($('showcounts').checked && p.built_creative != null) {
+    bits.push(document.createTextNode('creative ' + p.built_creative + ', ocean ' + p.built_ocean));
+  }
+  if (!bits.length) return null;
+  const line = document.createElement('div'); line.className = 'sub';
+  bits.forEach((b, i) => { if (i) line.append(' \u00b7 '); line.append(b); });
+  return line;
+}
+
+// Survival and PvP, each: play, look only, or banned.
+function limitRow(p, place) {
+  const row = document.createElement('div'); row.className = 'limit';
+  const what = document.createElement('span'); what.textContent = PLACE_NAMES[place]; row.appendChild(what);
+  const now = (p.limits && p.limits[place]) || 'play';
+  for (const [level, text, title] of [
+    ['play', 'Play', 'Nothing held back'],
+    ['look', 'Look only', 'May walk around, but not dig, build, fight, open chests or pick things up'],
+    ['ban', 'Banned', 'Kept out; sent to the hub if inside'],
+  ]) {
+    const b = document.createElement('button'); b.type = 'button';
+    b.className = 'tiny' + (now === level ? ' on' : '') + (level === 'play' ? '' : ' off-limits');
+    b.textContent = text; b.title = title; b.setAttribute('aria-pressed', now === level ? 'true' : 'false');
+    b.addEventListener('click', () => command({ cmd: 'limit', name: p.name, place, level }));
+    row.appendChild(b);
+  }
+  return row;
+}
+
 function render() {
   if (!state) return;
   const dot = $('dot');
@@ -230,6 +312,7 @@ function render() {
   const nPaused = inThese.filter((p) => p.paused).length;
   if (!(muteHold > Date.now())) $('mute').checked = state.mute === true;
   renderCtf();
+  renderPlaces();
   $('count').textContent = nOn + ' on, ' + nAllowed + '/' + inThese.length + ' checked' + (nPaused ? ', ' + nPaused + ' paused' : '');
   $('msg').hidden = !state.stale && inThese.length > 0;
   $('msg').textContent = state.stale ? 'No update for ' + state.age_s + ' s. The server may be stopped.' : (inThese.length ? '' : 'No students on the roster.');
@@ -296,6 +379,8 @@ function render() {
     more.addEventListener('click', () => { openName = openName === p.name ? '' : p.name; render(); });
     acts.appendChild(more);
     li.appendChild(acts);
+    const line = subLine(p);
+    if (line) li.appendChild(line);
     // Pause, hub and the password, on a second line only while this student's menu is open.
     if (openName === p.name) {
       const box = document.createElement('div'); box.className = 'more';
@@ -309,6 +394,7 @@ function render() {
       box.append(tb('Clear password', 'They choose a new password at their next sign-in', () => {
         if (confirm('Clear the password for ' + p.name + '? They choose a new one at their next sign-in, and are signed out now if online.')) command({ cmd: 'reset_password', name: p.name });
       }));
+      if (state.places) box.append(limitRow(p, 'survival'), limitRow(p, 'pvp'));
       li.appendChild(box);
     }
     ul.appendChild(li);
@@ -364,6 +450,8 @@ $('mute').addEventListener('change', async () => {
   if (r.status !== 200) toast(r.data.error || 'Not saved', true); else toast($('mute').checked ? 'Sound off for everyone' : 'Sound back to each player');
 });
 $('showsel').addEventListener('change', render);
+$('showcounts').checked = localStorage.getItem('dash_counts') === '1';
+$('showcounts').addEventListener('change', () => { localStorage.setItem('dash_counts', $('showcounts').checked ? '1' : ''); render(); });
 $('allowall').addEventListener('click', () => command({ cmd: 'allow_class', class: classArg() }));
 $('blockoff').addEventListener('click', () => command({ cmd: 'block_offline_class', class: classArg() }));
 $('blockall').addEventListener('click', () => {

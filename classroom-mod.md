@@ -108,7 +108,7 @@ Run on the server Mac. This is for the world on port 30000. Use `data2` and `lua
 ```
 cd ~/luanti
 mkdir -p data/mods/classroom
-for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua areas.lua portals.lua ocean.lua pregen.lua mobs.lua limits.lua telemetry.lua teams.lua ctf.lua dashboard.lua mod.conf; do
+for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua areas.lua portals.lua ocean.lua pregen.lua mobs.lua limits.lua counts.lua telemetry.lua teams.lua ctf.lua dashboard.lua mod.conf; do
   curl -L -o data/mods/classroom/$f https://luanti-classroom.porttack.com/mod/classroom/$f
 done
 grep -q "load_mod_classroom" data/worlds/world/world.mt || echo "load_mod_classroom = true" >> data/worlds/world/world.mt
@@ -127,7 +127,7 @@ For the second world:
 ```
 cd ~/luanti
 mkdir -p data2/mods/classroom
-for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua areas.lua portals.lua ocean.lua pregen.lua mobs.lua limits.lua telemetry.lua teams.lua ctf.lua dashboard.lua mod.conf; do
+for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua areas.lua portals.lua ocean.lua pregen.lua mobs.lua limits.lua counts.lua telemetry.lua teams.lua ctf.lua dashboard.lua mod.conf; do
   curl -L -o data2/mods/classroom/$f https://luanti-classroom.porttack.com/mod/classroom/$f
 done
 grep -q "load_mod_classroom" data2/worlds/world/world.mt || echo "load_mod_classroom = true" >> data2/worlds/world/world.mt

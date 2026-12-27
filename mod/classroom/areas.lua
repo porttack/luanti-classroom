@@ -164,13 +164,27 @@ return function(C)
 
 	-- Cancel damage between students outside the pvp area. It covers hits, arrows and
 	-- fireballs, because VoxeLibre reports all of them with the student as the source.
+	-- Is this a student whose abilities are taken away where they are standing?
+	local function look_only(player)
+		local name = player:get_player_name()
+		local r = C.limit_of and region_of_player(player)
+		return r ~= nil and r ~= false and not C.is_staff(name) and C.limit_of(name, r) == "look"
+	end
+
 	function C.pvp_modifier(obj, damage, reason)
-		if not obj:is_player() or not reason or not reason.source then
+		if not obj:is_player() then
+			return
+		end
+		-- A look-only student cannot fight back, so nothing can hurt them either.
+		if look_only(obj) then
+			return 0
+		end
+		if not reason or not reason.source then
 			return
 		end
 		local src = reason.source
 		if src.is_player and src:is_player() and src ~= obj then
-			if not (pvp_here(obj) and pvp_here(src)) then
+			if look_only(src) or not (pvp_here(obj) and pvp_here(src)) then
 				return 0
 			end
 		end
@@ -273,6 +287,43 @@ return function(C)
 
 	local state = {} -- player name -> { region = "hub" }
 
+	-- Look only: without the interact privilege the engine refuses digging, placing, hitting,
+	-- using items, opening chests and crafting. It is given back on leaving that place. The
+	-- player meta remembers that we took it, so we never hand interact to a student who lost
+	-- it some other way, and a restart in between does not lose track.
+	function C.apply_abilities(player, region)
+		local name = player:get_player_name()
+		local look = not C.is_staff(name) and C.limit_of ~= nil and C.limit_of(name, region) == "look"
+		local meta = player:get_meta()
+		local privs = core.get_player_privs(name)
+		if look and privs.interact then
+			privs.interact = nil
+			core.set_player_privs(name, privs)
+			meta:set_string("classroom_look_only", "1")
+			core.chat_send_player(name, core.colorize("#ffdd55",
+				"You can look around here, but not dig, build, fight or pick things up. Ask your teacher."))
+		elseif not look and meta:get_string("classroom_look_only") == "1" then
+			privs.interact = true
+			core.set_player_privs(name, privs)
+			meta:set_string("classroom_look_only", "")
+		end
+	end
+
+	-- VoxeLibre picks items up for anyone who walks over them, interact or not. For a look-only
+	-- student, put the item straight back where it was.
+	if core.global_exists("mcl_item_entity") and mcl_item_entity.register_on_pickup then
+		mcl_item_entity.register_on_pickup(function(itemstack, player, _, object)
+			if itemstack:is_empty() or not look_only(player) then
+				return
+			end
+			local pos = object and object:get_pos()
+			if pos then
+				core.add_item(pos, itemstack)
+				return ItemStack("")
+			end
+		end)
+	end
+
 	-- Put a student into an area: game mode, flying, inventory, health.
 	local function enter(player, region)
 		local name = player:get_player_name()
@@ -295,6 +346,7 @@ return function(C)
 		if came_from then
 			core.chat_send_player(name, core.colorize("#9fd8ff", "You are in " .. rule.label .. "."))
 		end
+		C.apply_abilities(player, region)
 		core.log("action", string.format("[classroom] %s entered %s (%s, inventory %s)",
 			name, region, rule.mode, rule.inv))
 	end

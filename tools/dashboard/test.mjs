@@ -152,3 +152,30 @@ test('demo: a page with a world beside the pane hears the commands', () => {
   sim.handle('/api/command', { cmd: 'hub', name: 'Gizmo' });
   assert.deepEqual(heard, ['visit', 'visit', 'hub']);
 });
+
+test('commands: closing a place and limiting a student', () => {
+  assert.deepEqual(checkCommand({ cmd: 'area_open', place: 'ocean', open: false, x: 1 }).cmd, { cmd: 'area_open', place: 'ocean', open: false });
+  assert.ok(checkCommand({ cmd: 'area_open', place: 'hub', open: false }).error);
+  assert.ok(checkCommand({ cmd: 'area_open', place: 'ocean', open: 'no' }).error);
+  assert.deepEqual(checkCommand({ cmd: 'limit', name: 'Sy001', place: 'pvp', level: 'look' }).cmd, { cmd: 'limit', name: 'Sy001', place: 'pvp', level: 'look' });
+  assert.ok(checkCommand({ cmd: 'limit', name: 'Sy001', place: 'creative', level: 'ban' }).error);
+  assert.ok(checkCommand({ cmd: 'limit', name: 'Sy001', place: 'pvp', level: 'off' }).error);
+});
+
+test('demo: closed places and banned students are kept out', () => {
+  const sim = createSim({ random: seeded(11), t0: 1000 });
+  const send = (b) => sim.handle('/api/command', b);
+  send({ cmd: 'area_open', place: 'creative', open: false });
+  send({ cmd: 'limit', name: 'Gizmo', place: 'pvp', level: 'ban' });
+  assert.equal(sim.state().places.find((p) => p.key === 'creative').open, false);
+  for (let i = 0; i < 300; i++) {
+    sim.tick(2);
+    for (const p of sim.state().players) {
+      assert.notEqual(p.area, 'creative');
+      if (p.name === 'Gizmo') assert.notEqual(p.area, 'pvp');
+    }
+  }
+  const all = [...sim.state().players, ...sim.state().not_online];
+  assert.deepEqual(all.find((p) => p.name === 'Gizmo').limits, { pvp: 'ban' });
+  assert.ok(all.every((p) => Number.isInteger(p.built_creative) && Number.isInteger(p.built_ocean)));
+});

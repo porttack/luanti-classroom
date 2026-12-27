@@ -19,6 +19,7 @@
 --   mobs.lua     /mobs on|off|near, and a lag watcher that clears hostile mobs and pauses spawning
 --   portals.lua  the hub platform, the portals, and walking through them
 --   limits.lua   students can place and use only building blocks (an allowlist)
+--   counts.lua     how many blocks each student has standing in creative and ocean
 --   telemetry.lua  a line in the log every 30 seconds with the server's load, for working out a bad class afterwards
 --   teams.lua      six colour teams a teacher sets from the dashboard
 --   ctf.lua        capture the flag in a class's PvP area, between those teams
@@ -53,6 +54,7 @@ dofile(modpath .. "/portals.lua")(C)
 dofile(modpath .. "/pregen.lua")(C)
 dofile(modpath .. "/mobs.lua")(C)
 dofile(modpath .. "/limits.lua")(C)
+dofile(modpath .. "/counts.lua")(C)
 dofile(modpath .. "/telemetry.lua")(C)
 dofile(modpath .. "/teams.lua")(C)
 dofile(modpath .. "/ctf.lua")(C)
