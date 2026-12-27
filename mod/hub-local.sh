@@ -216,7 +216,7 @@ args=(--server --gameid mineclone2 --world "$world" --config "$dir/minetest.conf
 echo
 echo "Starting the hub world on port $port. The first start builds the hub and takes about a minute."
 echo "Join from the Luanti app: Join Game, address localhost (or this Mac's address), port $port,"
-echo "name teacher. Then type /grantme all. Press Control-C here to stop the server."
+echo "name teacher, and choose a password. Press Control-C here to stop the server."
 echo "Log: $dir/server.log"
 echo
 echo $$ > "$dir/server.pid"

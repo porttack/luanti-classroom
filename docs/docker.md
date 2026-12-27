@@ -64,9 +64,9 @@ To keep a setting, put it in a file named `.env` beside `compose.yaml`, one per 
 
 ## Join first, as teacher
 
-In the Luanti app choose Join Game, enter the server's address and port 30000, use the name `teacher` and pick a password. Or open `https://SERVER:30000/` in a browser, choose **First time? Choose a password**, and sign in as `teacher`. Then type `/grantme all`. Do this before any student joins, because whoever takes the name `teacher` first owns the server.
+In the Luanti app choose Join Game, enter the server's address and port 30000, use the name `teacher` and pick a password. Or open `https://SERVER:30000/` in a browser, choose **First time? Choose a password**, and sign in as `teacher`. That account gets every privilege. Do this before any student joins, because whoever takes the name `teacher` first owns the server.
 
-That password is also the dashboard's. To add [another teacher]({{ '/hub-world/' | relative_url }}#adding-students-and-classes), use two commands in the game.
+That password is also the dashboard's. To add another teacher, type `/roster add MrSmith t` in the game, then have them join as `MrSmith` and choose a password. They get every privilege too.
 
 ## The roster
 

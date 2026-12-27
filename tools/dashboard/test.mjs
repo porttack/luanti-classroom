@@ -314,6 +314,9 @@ test('the server owner signs in with their game password, once they have an acco
   assert.equal(teacherWithPassword(world, '', 'teacher'), null);
   assert.ok(checkTeacherLogin(world, 'teacher', 'our secret', 'teacher'));
   assert.ok(!checkTeacherLogin(world, 'EricB', 'student pw', 'teacher'));
+  // a teacher added to the list is one only once they have joined and have an account
+  fs.writeFileSync(path.join(world, 'roster.txt'), 'MrSmith t\n');
+  assert.ok(!isTeacher(world, 'MrSmith', 'teacher'));
   fs.rmSync(world, { recursive: true, force: true });
 });
 

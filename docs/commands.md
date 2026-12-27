@@ -10,13 +10,9 @@ the lines for the game's own commands are new. Terminal commands for the older s
 
 Everything here is typed in the game chat: press `T`, type, press Enter. Students can use the first list. The rest are for staff, meaning any account with the `server` privilege. Terminal commands are on the pages for [a Mac]({{ '/mac/' | relative_url }}) and [Docker]({{ '/docker/' | relative_url }}).
 
-## The first time, as teacher
+## Teachers
 
-```
-/grantme all
-```
-
-The server owner doesn't automatically get teleport, bring, fly, rollback or time. It is saved with the account, so you type it once.
+The server owner gets every privilege on first joining, so there is nothing to type. To add another teacher, type `/roster add MrSmith t`, then have them join as `MrSmith` and choose a password.
 
 ## For students
 

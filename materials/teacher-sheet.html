@@ -96,6 +96,7 @@ permalink: /teacher-sheet/
   <table>
     <tr><td class="cmd"><code>/roster list</code></td><td>Names, computer numbers and classes. Add a class number to filter.</td></tr>
     <tr><td class="cmd"><code>/roster add NAME 77 c1</code></td><td>Add a student with a computer number and class.</td></tr>
+    <tr><td class="cmd"><code>/roster add NAME t</code></td><td>Add a teacher. They join with that name, choose a password, and get every privilege.</td></tr>
     <tr><td class="cmd"><code>/roster class 1 NAME ...</code></td><td>Move students to class 1.</td></tr>
     <tr><td class="cmd"><code>/roster remove NAME</code></td><td>Take a student off the list.</td></tr>
     <tr><td class="cmd"><code>/roster check</code></td><td>Find duplicates and gaps. Run after any edit.</td></tr>
@@ -122,7 +123,7 @@ permalink: /teacher-sheet/
     <tr><td><b>Can't break their own build</b></td><td>It is over the edge of their plot, or in a friend's plot. Edges are stone brick with glowstone corners.</td></tr>
     <tr><td><b>Can't get in</b></td><td>Not on the roster (spelling, capitals), or the place is closed or banned. <code>/roster list</code>, <code>/world list</code>, <code>/world bans</code>.</td></tr>
     <tr><td><b>Lost or stuck</b></td><td><code>/world send NAME</code> brings them to the hub.</td></tr>
-    <tr><td><b>Too many mobs, lag</b></td><td><code>/killmobs</code>. Caps are 300 in the world and 20 per player.</td></tr>
+    <tr><td><b>Too many mobs, lag</b></td><td><code>/killmobs</code>. Caps are 100 in the world and 10 per player.</td></tr>
   </table>
 
   {% include license-footer.html %}

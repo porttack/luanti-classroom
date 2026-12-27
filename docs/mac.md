@@ -28,7 +28,7 @@ The first time it downloads what it needs (the Luanti app if you don't have one,
 ## Join first, as teacher
 
 1. Open the Luanti app. Go to Join Game, enter `localhost` and the port (or the Mac's network address, from other computers), and the name `teacher`. Choose a password. Do this before any student joins, because whoever takes the name `teacher` first owns the server.
-2. In the game chat, type `/grantme all`. The owner account doesn't get teleport, time or rollback until you do.
+2. That account gets every privilege. To add another teacher, type `/roster add MrSmith t` in the game, then have them join as `MrSmith` and choose a password.
 
 `ipconfig getifaddr en0` prints the address students type. If macOS asks whether to accept incoming connections, click Allow.
 

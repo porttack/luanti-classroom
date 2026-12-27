@@ -109,7 +109,7 @@ Use `data` instead of `data2` if your list is in the world on port 30000. If `cp
 
 ## 3. Set yourself up
 
-Join with the server's address and port **30002** as `teacher`, before any student does. Then, in the game, type `/grantme all`. Accounts aren't shared between worlds, so you register again here.
+Join with the server's address and port **30002** as `teacher`, before any student does. Accounts aren't shared between worlds, so you register again here.
 
 Students join the same address with port 30002. They have no `fly` or `teleport`, and `default_privs` is just `interact`, because flying over everything isn't survival.
 

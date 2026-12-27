@@ -69,17 +69,13 @@ It tells you if it can't find `class.txt` or the world folder, lists the lines i
 
 ## 3. Set yourself up
 
-Join with the server's address and the new port as `teacher`, before any student does. Pick a password. In the game chat, type these two commands, one at a time:
-
-```
-/grantme all
-```
+Join with the server's address and the new port as `teacher`, before any student does. Pick a password. The classroom mod gives that account every privilege. In the game chat, type:
 
 ```
 /time 6000
 ```
 
-`/grantme all` gives your account every privilege. Without it the owner account can't use `/rollback`, `/time` and a few others. Then type `/roster` to see your class names.
+Then type `/roster` to see your class names.
 
 ## 4. Tell the class
 

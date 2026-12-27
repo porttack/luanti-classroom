@@ -80,7 +80,7 @@ The class number picks which copy of the survival and PvP worlds a student is se
 
 To swap in a fresh survival world for a class, move the class to an unused number: `/roster class 6 MariaC ...`. The old world stays on disk under the old number. Class 0 also has a world, so you can park a class there when you're done with it.
 
-**Another teacher:** type `/roster add NAME t`, have them join once with that name and choose a password, then type `/grant NAME all`. The `t` lets them in and keeps the dashboard from treating them as a student, and `/grant` gives them the teacher commands.
+**Another teacher:** type `/roster add NAME t`, then have them join with that name and choose a password. That's all. A teacher gets every privilege on first joining, and the dashboard takes their password. Do it while they can join right away, because whoever takes that name first is that teacher.
 
 `/roster add NAME 12 c3` adds one student, `/roster list` shows who is in which class, and `/roster check` finds two students who share a computer number, because they would share a creative plot. If a class has the same computer numbers as another class, give the second class different numbers, or the two classes will share plots. The [dashboard]({{ '/dashboard/' | relative_url }}) does the everyday part under **Class list**, with no commands: add or paste students, and delete one or a whole class. To load a whole class from a file, see [the Mac page]({{ '/mac/' | relative_url }}#the-roster) or [the Docker page]({{ '/docker/' | relative_url }}#the-roster).
 

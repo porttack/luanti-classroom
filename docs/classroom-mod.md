@@ -42,7 +42,7 @@ To go back to the old behavior, where everything works except a list, set `class
 
 Every command is listed on [Commands in the game]({{ '/commands/' | relative_url }}).
 
-**Staff means any account with the `server` privilege.** The server owner has it automatically. To make another teacher staff, run `/grant THEIRNAME server` (or `/grant THEIRNAME all`). Freeze, lock and invitations reset when the server restarts. The roster and the plots come from the file, so they don't.
+**Staff means any account with the `server` privilege.** The server owner, and anyone marked `t` in the roster, gets every privilege on first joining. To add another teacher, run `/roster add THEIRNAME t` and have them join. To make someone staff without the rest, run `/grant THEIRNAME server`. Freeze, lock and invitations reset when the server restarts. The roster and the plots come from the file, so they don't.
 
 ## The roster file
 

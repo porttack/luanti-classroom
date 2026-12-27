@@ -29,7 +29,7 @@
 --
 -- Staff are never frozen or locked. Staff means any account with the "server"
 -- privilege. The server owner has it automatically, and you can give it to another
--- teacher with:  /grant NAME server
+-- teacher with:  /roster add NAME t   (see roster.lua)
 -- The commands need the same privilege, so students cannot use them.
 -- State resets to "unlocked and unfrozen" whenever the server restarts.
 

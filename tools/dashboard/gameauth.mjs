@@ -89,10 +89,11 @@ const storedPassword = (worldDir, name) => withAuth(worldDir,
   (db) => db.prepare('SELECT password FROM auth WHERE name = ?').get(name)?.password);
 
 // A teacher is a name marked t in the roster, an account with the server privilege, or the
-// server owner (the `name` setting, when the caller knows it) once that account exists.
+// server owner (the `name` setting, when the caller knows it). Never before the account
+// exists: the game page would then try the password too soon and not try again.
 export function isTeacher(worldDir, name, owner = '') {
-  if (rosterTeachers(worldDir).has(name)) return true;
-  if (owner && name === owner && storedPassword(worldDir, name)) return true;
+  if (!storedPassword(worldDir, name)) return false;
+  if (rosterTeachers(worldDir).has(name) || (owner && name === owner)) return true;
   return withAuth(worldDir, (db) => !!db.prepare(
     "SELECT 1 FROM auth a JOIN user_privileges p ON p.id = a.id WHERE a.name = ? AND p.privilege = 'server'",
   ).get(name)) === true;

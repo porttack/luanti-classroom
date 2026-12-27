@@ -257,6 +257,25 @@ return function(C)
 
 	load()
 
+	-- The server owner and the teachers on the list get every privilege the first time they
+	-- join, as "/grantme all" would give, so nobody has to type it. Once only: a privilege
+	-- a teacher later gives up stays given up.
+	local store = core.get_mod_storage()
+	C.teacher_setup = function(name)
+		if name ~= core.settings:get("name") and not C.is_teacher(name) then return end
+		if store:get_string("teacher_" .. name) ~= "" then return end
+		local privs = core.get_player_privs(name)
+		for priv in pairs(core.registered_privileges) do
+			privs[priv] = true
+		end
+		core.set_player_privs(name, privs)
+		store:set_string("teacher_" .. name, "1")
+		C.log("TEACHER", name, "given every privilege")
+	end
+	core.register_on_joinplayer(function(player)
+		C.teacher_setup(player:get_player_name())
+	end)
+
 	core.register_on_prejoinplayer(function(name, ip)
 		load() -- pick up edits to roster.txt without a restart
 		if not C.roster_active() then
@@ -346,6 +365,8 @@ return function(C)
 					return false, why .. ". Usage: /roster add NAME [computer] [cN]"
 				end
 				roster[name] = e
+				-- a teacher who is already in the game does not have to leave and come back
+				if e.teacher and core.get_player_by_name(name) then C.teacher_setup(name) end
 				local msg = "Added " .. name .. (e.class > 0 and (" to class " .. e.class) or "") .. "."
 				local dup = e.computer and dup_text()
 				return save_msg(save(), nil, msg .. (dup and ("\n" .. dup) or ""))

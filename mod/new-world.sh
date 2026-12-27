@@ -141,4 +141,4 @@ sleep 30
 docker compose ps
 docker compose logs "$svc" 2>&1 | grep -E "classroom|listening" | tail -3
 echo
-echo "Done. Join port $port as teacher before any student, then type /grantme all."
+echo "Done. Join port $port as teacher before any student, and choose a password."
