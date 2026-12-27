@@ -10,7 +10,16 @@ Mac with no Docker. Published at
 |---|---|
 | `mod/classroom/` | The Lua mod: roster, plots, areas, portals, ocean, mobs, `/pregen` |
 | `mod/*.sh` | `hub-local.sh` (run the hub on a Mac), `make-roster.sh`, `new-world.sh` |
-| `*.md`, `*.html` | The documentation site and printable cheat sheets |
+| `lessons/` | The plan, the units and the reference list |
+| `docs/` | How the hub and dashboard work, and how to set up a server |
+| `materials/` | Things used in class: run sheet, slides, handouts, rubric, cheat sheets |
+| `tools/` | The teacher dashboard and telemetry |
+| `index.md`, `assets/`, `_layouts/`, `_includes/` | The rest of the website |
+
+Each page sets its own web address with `permalink:`, so a page can move between folders
+without breaking a link. Open work is in [TODO.md](TODO.md). To try the hub without
+installing anything, there is a [playable demo](https://porttack.github.io/luanti-demo/)
+([its repo](https://github.com/porttack/luanti-demo)).
 
 Moved here from [porttack.com](https://porttack.com) on 2026-12-25, with its history.
 

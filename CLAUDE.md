@@ -91,6 +91,8 @@ bundle exec jekyll serve
 
 - Pages carry an HTML `DRAFT NOTES (delete before publishing)` comment saying which
   words are the author's, which are Claude's, and what was not checked.
+- New pages go in `lessons/`, `docs/` or `materials/`, not the root, and every page sets a
+  `permalink:`. The address comes from that, not from the folder.
 - Page titles still say "Build Lab". That is the class that uses this. Renaming is the
   author's call.
 - Do not push without being asked. Commit only the files for the task at hand.
