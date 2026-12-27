@@ -33,7 +33,7 @@ import { fileURLToPath } from 'node:url';
 import { checkCommand } from './commands.mjs';
 import { notesCsv } from './notes.mjs';
 import { hashPassword, checkPassword, Sessions, FailureLimit } from './auth.mjs';
-import { isTeacher, checkTeacherLogin, rosterName } from './gameauth.mjs';
+import { isTeacher, checkTeacherLogin, rosterName, passwordEntry } from './gameauth.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -268,6 +268,10 @@ async function handle(req, res) {
     if (checked.cmd.cmd === 'visit') {
       checked.cmd.who = sessions.who(cookieToken(req));
       if (!checked.cmd.who) return send(res, 400, { error: 'Sign in through the game page to go to a plot.' });
+    }
+    if (checked.cmd.cmd === 'set_password') {
+      const { name, password } = checked.cmd;
+      checked.cmd = { cmd: 'set_password', name, hash: passwordEntry(name, password) };
     }
     const id = crypto.randomBytes(6).toString('hex');
     fs.mkdirSync(path.dirname(commandsFile), { recursive: true });

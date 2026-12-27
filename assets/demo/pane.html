@@ -57,6 +57,8 @@
   .role { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; }
   .role input[type=text] { padding: 1px 5px; font-size: 12px; }
   .role label { display: flex; align-items: center; gap: 2px; }
+  .pwrow { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 4px; }
+  .pwrow input { flex-basis: 100%; padding: 2px 6px; font-size: 13px; }
   .note { flex-basis: 100%; padding: 2px 0 2px 24px; font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; color: #cfd8e0; }
   .tiny { padding: 1px 6px; font-size: 12px; }
   .teamdot { width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 1.5px solid #7f8a96; flex: none; }
@@ -423,7 +425,35 @@ function renderNotes(people) {
 }
 let noteHold = 0;
 
-function render() {
+// Typing a new password for one student.
+let pw = null; // { name, value, visible }
+// Short, all lowercase, easy to say out loud.
+const WORDS_A = ['blue', 'red', 'green', 'gold', 'quick', 'calm', 'bright', 'happy', 'snowy', 'sunny', 'brave', 'tiny', 'giant', 'silver', 'purple', 'lucky'];
+const WORDS_B = ['frog', 'otter', 'robot', 'panda', 'comet', 'river', 'maple', 'falcon', 'turtle', 'rocket', 'cactus', 'pebble', 'walrus', 'kite', 'acorn', 'whale'];
+const pickWord = (list) => list[crypto.getRandomValues(new Uint32Array(1))[0] % list.length];
+
+function passwordRow() {
+  const row = document.createElement('form'); row.className = 'pwrow';
+  const input = document.createElement('input'); input.type = pw.visible ? 'text' : 'password'; input.value = pw.value;
+  input.maxLength = 64; input.autocomplete = 'new-password'; input.placeholder = 'New password for ' + pw.name; input.setAttribute('aria-label', input.placeholder);
+  input.addEventListener('input', () => { pw.value = input.value; });
+  const b = (text, fn, type) => { const x = document.createElement('button'); x.type = type || 'button'; x.className = 'tiny'; x.textContent = text; if (fn) x.addEventListener('click', fn); return x; };
+  row.append(input,
+    b('Save', null, 'submit'),
+    b(pw.visible ? 'Hide' : 'Show', () => { pw.visible = !pw.visible; render(); }),
+    b('Make one up', () => { pw.value = pickWord(WORDS_A) + pickWord(WORDS_B); pw.visible = true; render(); }),
+    b('Cancel', () => { pw = null; render(); }));
+  row.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (pw.value.length < 4 || pw.value !== pw.value.trim()) { toast('Use at least 4 characters, with no space at either end', true); return; }
+    const cmd = { cmd: 'set_password', name: pw.name, password: pw.value };
+    pw = null; render();
+    await command(cmd);
+  });
+  return row;
+}
+
+function render(fromTimer) {
   if (!state) return;
   const dot = $('dot');
   if (state.offline) {
@@ -482,6 +512,8 @@ function render() {
   $('msg').textContent = state.stale ? 'No update for ' + state.age_s + ' s. The server may be stopped.' : (inThese.length ? '' : 'No students on the roster.');
 
   const ul = $('list');
+  // Leave the list alone while a password is being typed into it.
+  if (fromTimer === true && pw && ul.querySelector('.pwrow')) return;
   const keepScroll = window.scrollY;
   ul.textContent = '';
   for (const p of shown) {
@@ -547,7 +579,7 @@ function render() {
     const more = document.createElement('button'); more.type = 'button'; more.className = 'tiny icon';
     more.textContent = '\u22ef'; more.title = 'More for ' + p.name; more.setAttribute('aria-label', more.title);
     more.setAttribute('aria-expanded', openName === p.name ? 'true' : 'false');
-    more.addEventListener('click', () => { openName = openName === p.name ? '' : p.name; render(); });
+    more.addEventListener('click', () => { openName = openName === p.name ? '' : p.name; pw = null; render(); });
     acts.appendChild(more);
     li.appendChild(acts);
     const line = subLine(p);
@@ -568,6 +600,8 @@ function render() {
       box.append(tb('Clear password', 'They choose a new password at their next sign-in', () => {
         if (confirm('Clear the password for ' + p.name + '? They choose a new one at their next sign-in, and are signed out now if online.')) command({ cmd: 'reset_password', name: p.name });
       }));
+      box.append(tb('Set password', 'Choose their password yourself', () => { pw = { name: p.name, value: '', visible: false }; render(); }));
+      if (pw && pw.name === p.name) box.append(passwordRow());
       if (state.places) box.append(limitRow(p, 'survival'), limitRow(p, 'pvp'));
       li.appendChild(box);
     }
@@ -582,7 +616,7 @@ function render() {
 async function refresh() {
   const r = await api('/api/state');
   if (r.status === 401) { stop(); show('login'); return; }
-  if (r.status === 200) { state = r.data; render(); }
+  if (r.status === 200) { state = r.data; render(true); }
 }
 function start() { show('app'); refresh(); timer = setInterval(refresh, 2000); }
 function stop() { clearInterval(timer); timer = null; }

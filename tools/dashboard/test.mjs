@@ -89,7 +89,7 @@ test('game passwords: the right one matches, others do not', () => {
 
 // The demo: a pretend server for the page, on the static site.
 import { createRequire } from 'node:module';
-import { rosterName } from './gameauth.mjs';
+import { rosterName, passwordEntry } from './gameauth.mjs';
 import { notesCsv, csvCell } from './notes.mjs';
 import { build } from './make-demo.mjs';
 import fs from 'node:fs';
@@ -246,4 +246,13 @@ test('notes: the question, and a download a spreadsheet will not run', () => {
   for (let i = 0; i < 200; i++) sim.tick(2);
   assert.ok([...sim.state().players, ...sim.state().not_online].some((p) => p.note));
   assert.match(sim.handle('/api/notes.csv').text, /What did you see\?/);
+});
+
+test('setting a password: checked, and scrambled the way the game keeps it', () => {
+  assert.deepEqual(checkCommand({ cmd: 'set_password', name: 'Sy001', password: 'bluefrog', hash: 'x' }).cmd, { cmd: 'set_password', name: 'Sy001', password: 'bluefrog' });
+  for (const password of ['abc', ' bluefrog', 'bluefrog ', 'blue\nfrog', 'x'.repeat(65), 7]) assert.ok(checkCommand({ cmd: 'set_password', name: 'Sy001', password }).error, JSON.stringify(password));
+  const entry = passwordEntry('Sy001', 'bluefrog');
+  assert.match(entry, /^#1#[A-Za-z0-9+/]+#[A-Za-z0-9+/]+$/);
+  assert.ok(passwordMatches('Sy001', 'bluefrog', entry));
+  assert.ok(!passwordMatches('Sy001', 'bluefrot', entry));
 });

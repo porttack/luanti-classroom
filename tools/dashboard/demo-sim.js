@@ -149,6 +149,7 @@
         case 'block': return one((s) => { s.allowed = false; s.online = false; s.paused = false; });
         case 'hub': return one((s) => { s.area = 'hub'; });
         case 'reset_password': return one(() => {});
+        case 'set_password': return one(() => {});
         case 'pause_class': return many((s) => { if (s.online) s.paused = true; });
         case 'resume_class': return many((s) => { s.paused = false; });
         case 'allow_class': return many((s) => { s.allowed = true; if (!s.online && !s.wait) s.wait = 5; });

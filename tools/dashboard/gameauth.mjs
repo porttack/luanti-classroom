@@ -49,6 +49,16 @@ export function rosterName(worldDir, typed) {
   return found.length === 1 ? found[0] : null;
 }
 
+// A new password in the form the game keeps it (util/auth.cpp): a salt and a verifier, never the
+// password itself. The dashboard uses it so a password a teacher sets is not written to disk.
+export function passwordEntry(name, password, salt = crypto.randomBytes(16)) {
+  const x = BigInt('0x' + sha256(salt, sha256(name.toLowerCase(), ':', password)).toString('hex'));
+  let hex = modPow(G, x, N).toString(16);
+  if (hex.length % 2) hex = '0' + hex;
+  const b64 = (b) => b.toString('base64').replace(/=+$/, '');
+  return '#1#' + b64(salt) + '#' + b64(Buffer.from(hex, 'hex'));
+}
+
 // Names marked "t" in roster.txt.
 export function rosterTeachers(worldDir) {
   const out = new Set();

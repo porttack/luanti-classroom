@@ -452,6 +452,22 @@ return function(C)
 			core.remove_player_auth(name)
 			return true, name .. " password cleared"
 		end,
+		-- Give a student a password the teacher chose. The dashboard program sends it already in
+		-- the game's scrambled form (cmd.hash), so the password itself is never written down.
+		set_password = function(cmd)
+			local name, hash = cmd.name, cmd.hash
+			if type(name) ~= "string" or not name:match("^[%w_-]+$") then return false, "bad name" end
+			if untargeted(name) then return false, name .. " is staff" end
+			if not C.roster_get(name) then return false, name .. " is not on the roster" end
+			if type(hash) ~= "string" or not hash:match("^#1#[A-Za-z0-9+/]+#[A-Za-z0-9+/]+$") then
+				return false, "bad password"
+			end
+			if core.get_player_by_name(name) then
+				core.kick_player(name, "Your teacher set a new password for you. Sign in with it.")
+			end
+			core.set_player_password(name, hash)
+			return true, name .. " has a new password"
+		end,
 		-- Take the teacher who is signed in to the dashboard (cmd.who, added by the dashboard
 		-- program from the session, never from the page) to a student's plot or ocean plot.
 		visit = function(cmd)

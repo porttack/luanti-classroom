@@ -56,6 +56,13 @@ export function checkCommand(body) {
       if (!Number.isInteger(body.team) || body.team < 0 || body.team > MAX_TEAM) return { error: 'bad team' };
       return { cmd: { cmd: 'team_set', name: body.name, team: body.team } };
     }
+    // The server turns the password into the game's scrambled form before passing it on.
+    case 'set_password':
+      if (typeof body.name !== 'string' || !NAME.test(body.name)) return { error: 'bad name' };
+      if (typeof body.password !== 'string' || !/^[\x21-\x7e][\x20-\x7e]{2,62}[\x21-\x7e]$/.test(body.password)) {
+        return { error: 'Use 4 to 64 plain characters, with no space at either end' };
+      }
+      return { cmd: { cmd: 'set_password', name: body.name, password: body.password } };
     case 'note_question': {
       if (typeof body.text !== 'string') return { error: 'no question' };
       return { cmd: { cmd: 'note_question', text: body.text.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 300) } };

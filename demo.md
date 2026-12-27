@@ -25,7 +25,7 @@ This is the teacher dashboard with pretend students. Nothing here is connected t
 Things to try:
 
 - Click **Make teams** under "Teams, capture the flag", then choose Class 1 with its number and **Start flag game**. The students go to the PvP area and the score line starts counting.
-- Click the **...** beside a name for Pause, Hub and Clear password. A paused student stops moving.
+- Click the **...** beside a name for Pause, Hub and the password buttons. A paused student stops moving.
 - Untick a name. That student leaves, as if turned away at the door. Tick it and they come back.
 - Wait. A student goes idle (yellow) or lags (red) now and then.
 
