@@ -89,8 +89,10 @@ test('game passwords: the right one matches, others do not', () => {
 
 // The demo: a pretend server for the page, on the static site.
 import { createRequire } from 'node:module';
+import { rosterName } from './gameauth.mjs';
 import { build } from './make-demo.mjs';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 const { createSim } = createRequire(import.meta.url)('./demo-sim.js');
@@ -178,4 +180,17 @@ test('demo: closed places and banned students are kept out', () => {
   const all = [...sim.state().players, ...sim.state().not_online];
   assert.deepEqual(all.find((p) => p.name === 'Gizmo').limits, { pvp: 'ban' });
   assert.ok(all.every((p) => Number.isInteger(p.built_creative) && Number.isInteger(p.built_ocean)));
+});
+
+test('sign-in names: capitals, spaces and periods are ignored', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'roster-'));
+  fs.writeFileSync(path.join(dir, 'roster.txt'), '# class\nMariaC 1 c1\nSamB 2\nsamb 3\nMrBrown t\n');
+  assert.equal(rosterName(dir, 'maria c'), 'MariaC');
+  assert.equal(rosterName(dir, '  MARIA C. '), 'MariaC');
+  assert.equal(rosterName(dir, 'mr brown'), 'MrBrown');
+  assert.equal(rosterName(dir, 'SamB'), 'SamB');   // typed exactly: that one
+  assert.equal(rosterName(dir, 'SAMB'), null);     // two names it could be: do not guess
+  assert.equal(rosterName(dir, 'Maria'), null);
+  assert.equal(rosterName(dir, ''), null);
+  fs.rmSync(dir, { recursive: true });
 });

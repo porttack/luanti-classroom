@@ -35,6 +35,20 @@ export function passwordMatches(name, password, stored) {
   return modPow(G, x, N) === want;
 }
 
+// Middle schoolers type their names every which way. Capitals, spaces and periods are ignored:
+// "maria c" finds MariaC on the roster. Returns the name as the roster spells it, or null if
+// nothing matches or more than one name does (mod/classroom/roster.lua does the same).
+const loose = (s) => s.replace(/[\s.]+/g, '').toLowerCase();
+export function rosterName(worldDir, typed) {
+  let text = '';
+  try { text = fs.readFileSync(path.join(worldDir, 'roster.txt'), 'utf8'); } catch { return null; }
+  const names = text.split('\n').map((l) => l.replace(/#.*$/, '').trim().split(/\s+/)[0]).filter(Boolean);
+  const exact = typed.replace(/[\s.]+/g, '');
+  if (names.includes(exact)) return exact;
+  const found = [...new Set(names.filter((n) => loose(n) === loose(typed)))];
+  return found.length === 1 ? found[0] : null;
+}
+
 // Names marked "t" in roster.txt.
 export function rosterTeachers(worldDir) {
   const out = new Set();

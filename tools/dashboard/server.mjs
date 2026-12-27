@@ -32,7 +32,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { checkCommand } from './commands.mjs';
 import { hashPassword, checkPassword, Sessions, FailureLimit } from './auth.mjs';
-import { isTeacher, checkTeacherLogin } from './gameauth.mjs';
+import { isTeacher, checkTeacherLogin, rosterName } from './gameauth.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -178,6 +178,13 @@ async function handle(req, res) {
     if (!pageOrigin || req.headers.origin !== pageOrigin) return send(res, 403, { error: 'no' });
     const name = url.searchParams.get('name') || '';
     return send(res, 200, { teacher: NAME_OK.test(name) && isTeacher(worldDir, name) }, 'application/json', corsFor(req));
+  }
+  // What a typed name is on the roster. It answers only for a name that already matches, so it
+  // says nothing the game's own "not on the class list" refusal does not.
+  if (req.method === 'GET' && url.pathname === '/api/roster-name') {
+    if (!pageOrigin || req.headers.origin !== pageOrigin) return send(res, 403, { error: 'no' });
+    const typed = (url.searchParams.get('name') || '').slice(0, 60);
+    return send(res, 200, { name: rosterName(worldDir, typed) }, 'application/json', corsFor(req));
   }
   if (req.method === 'POST' && url.pathname === '/api/game-login') {
     if (!pageOrigin || req.headers.origin !== pageOrigin) return send(res, 403, { error: 'no' });

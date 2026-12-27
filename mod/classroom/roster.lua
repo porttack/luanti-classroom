@@ -13,7 +13,9 @@
 -- A class number (0 to 10) picks which copy of the survival and PvP worlds a student
 -- is sent to, so classes never touch each other's builds. See areas.lua.
 --
--- Lines starting with # are ignored. Names must match exactly, capitals included.
+-- Lines starting with # are ignored. The game needs the name exactly as written here. The web
+-- sign-in page fixes capitals, spaces and periods before it connects (see the dashboard's
+-- /api/roster-name); anyone else who gets those wrong is told the right spelling.
 -- A student who is on the list chooses their own password the first time they join.
 -- Staff (the "server" privilege, and the server owner) can always join.
 -- If roster.txt is missing or empty, the roster is switched off and anyone can join.
@@ -172,6 +174,16 @@ return function(C)
 			return
 		end
 		C.log("REFUSED", name, (ip or "") .. " not on the class list")
+		-- Only the capitals are wrong (the game already refuses spaces and periods).
+		local found, count = nil, 0
+		for listed in pairs(roster) do
+			if listed:lower() == name:lower() then
+				found, count = listed, count + 1
+			end
+		end
+		if count == 1 then
+			return "Your name on the class list is " .. found .. ". Type it exactly like that."
+		end
 		return "Your name is not on the class list. Check your spelling and capital letters, "
 			.. "or ask the teacher or another adult."
 	end)
