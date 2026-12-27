@@ -46,7 +46,7 @@ The program has to run on the same computer as the server, since it reads the wo
 
 ## Starting it
 
-See [the dashboard on the Mac page]({{ '/mac/' | relative_url }}#the-teacher-dashboard). It isn't in the [Docker image]({{ '/docker/' | relative_url }}) yet.
+See [the dashboard on the Mac page]({{ '/mac/' | relative_url }}#the-teacher-dashboard). The [Docker image]({{ '/docker/' | relative_url }}#the-teacher-dashboard) starts it for you.
 
 ## Teams and capture the flag
 

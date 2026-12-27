@@ -6,3 +6,10 @@
 !mod/make-roster.sh
 !docker/entrypoint.sh
 !docker/make-roster
+!tools/dashboard/server.mjs
+!tools/dashboard/auth.mjs
+!tools/dashboard/commands.mjs
+!tools/dashboard/gameauth.mjs
+!tools/dashboard/notes.mjs
+!tools/dashboard/srp_n2048.hex
+!tools/dashboard/public/index.html

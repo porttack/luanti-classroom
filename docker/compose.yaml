@@ -11,12 +11,24 @@ services:
         - MUSIC=${MUSIC:-0}
     image: luanti-classroom
     ports:
-      - "${PORT:-30000}:30000/udp"
+      - "${PORT:-30000}:30000/udp"              # players in the Luanti app
+      - "${WEB_PORT:-30000}:30000/tcp"          # web players
+      - "${DASHBOARD_PORT:-30067}:30067/tcp"    # teacher dashboard
     volumes:
       # the world, settings, roster and log. It holds student names: keep it private.
       - ${DATA_DIR:-./data}:/var/lib/minetest
     environment:
       - TZ=${TZ:-America/Los_Angeles}
+      # the page and the dashboard need to know their ports as seen from outside
+      - WEB_PORT=${WEB_PORT:-30000}
+      - DASHBOARD_PORT=${DASHBOARD_PORT:-30067}
+      # set your own, 8 characters or more; otherwise one is made and printed once
+      - DASHBOARD_PASSWORD=${DASHBOARD_PASSWORD:-}
+      # the address students use, to name it in the certificate made on first start
+      - CLASSROOM_HOST=${CLASSROOM_HOST:-}
+      # 0 turns web players or the dashboard off
+      - WEB=${WEB:-1}
+      - DASHBOARD=${DASHBOARD:-1}
     restart: unless-stopped
     # time to save the world before the container is stopped
     stop_grace_period: 1m

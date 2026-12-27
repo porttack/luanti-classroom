@@ -5,16 +5,21 @@ permalink: /docker/
 ---
 
 <!-- DRAFT NOTES (delete before publishing)
-Written by Claude on 2026-12-26. None of the words are Eric's.
-Tested with Docker Desktop on an Apple Silicon Mac: the build, a first start from compose.yaml, a stop and restart,
-make-roster, and checks of the plots and a museum copy with a scratch test mod. The Intel (amd64) image built and
-started under emulation.
-NOT tested: the start-over steps, joining from a real client, a Linux host (including the chown step), Windows, a school server, or a class's
-load. The dashboard and browser play are not in the image. No image is published to a registry, so each server builds it. -->
+Written by Claude, 2026-12-26 and 27. None of the words are Eric's.
+Tested with Docker Desktop on an Apple Silicon Mac: the build; a first start with a class list; headless Chrome joining as a
+student name and as teacher; the teacher pane with the class list; a dashboard message arriving in the game; the proxy and
+dashboard restarting on their own; stop and restart; WEB=0 and DASHBOARD=0; a data folder made by the earlier server-only image.
+The Intel (amd64) image built and started under emulation and its page and dashboard answered; its floors were not built to the end.
+Eric connected to the Apple Silicon image and said it works.
+KNOWN: a stop during the first start's floor building hangs until Docker kills it (after a minute). The next start finishes the job.
+NOT tested: a real browser with its certificate warnings; the Luanti app joining the finished image; a second computer on a
+network; Chromebooks; a Linux host (including the chown step); Windows; a school's certificate; the start-over and backup steps;
+a class's load. The "half a minute" after a reload comes from one test, where the server dropped the closed browser after about 30 seconds.
+Not checked: Docker Desktop probably shows every outside connection as one address. If so, five wrong dashboard passwords from
+anyone would lock everyone out for a minute on a Mac.
+No image is published to a registry, so each server builds it. -->
 
-The [hub world]({{ '/hub-world/' | relative_url }}) as a Docker container, for a server that runs Docker: Luanti 5.18.1, the VoxeLibre game and the classroom mod. It has the same settings as the Mac script. On a Mac of your own, the [Mac script]({{ '/mac/' | relative_url }}) is simpler and needs no Docker.
-
-The teacher dashboard and browser play are not in it yet.
+The whole classroom in one Docker container, for a server that runs Docker: Luanti 5.18.1, the VoxeLibre game, the [classroom mod]({{ '/classroom-mod/' | relative_url }}), the [hub world]({{ '/hub-world/' | relative_url }}), a game that runs in the browser, and the [teacher dashboard]({{ '/dashboard/' | relative_url }}). Students can use the Luanti app, a browser, or both at once. On a Mac of your own, the [Mac script]({{ '/mac/' | relative_url }}) needs no Docker.
 
 ## Start it
 
@@ -35,17 +40,28 @@ docker compose up -d --build
 docker compose logs -f
 ```
 
-The first start builds the hub and the floors. Wait for `all areas are built`, which takes about a minute on my Mac. Press Control-C to stop watching; the server keeps running.
+The first build compiles the browser game and the proxy, so it takes about 20 minutes on my Mac and needs about 8 GB of free disk space. After that it is quick. The first start builds the hub and the floors. Wait for `all areas are built`, which takes about a minute on my Mac, and don't stop or restart the server before you see it. Press Control-C to stop watching; the server keeps running.
 
-- **Another port:** `PORT=30001 docker compose up -d`
+| Address | For |
+|---|---|
+| the server's address, port `30000`, in the Luanti app | app players |
+| `https://SERVER:30000/` | web players |
+| `https://SERVER:30067/` | the teacher dashboard |
+
+`SERVER` is the server's name or IP address. Open port 30000 (both UDP and TCP) and port 30067 (TCP) in its firewall.
+
+- **Other ports:** `PORT` for app players (30000), `WEB_PORT` for web players (30000), `DASHBOARD_PORT` (30067)
+- **Name the server in the certificate:** `CLASSROOM_HOST=192.168.1.20`, set before the first start
+- **Dashboard password:** `DASHBOARD_PASSWORD`, 8 characters or more
+- **Turn parts off:** `WEB=0` for no web players, `DASHBOARD=0` for no dashboard
 - **Time zone:** the default is `America/Los_Angeles`. Set `TZ` for yours.
 - **Music:** the game's background music and jukebox discs are left out to keep the image small. `MUSIC=1 docker compose up -d --build` puts them in. Background music is also switched off in the settings, so to hear it, set `mcl_game_music = true` in `data/minetest.conf` and restart.
 
-To keep a setting, put it in a file named `.env` beside `compose.yaml`, one per line, like `PORT=30001`.
+To keep a setting, put it in a file named `.env` beside `compose.yaml`, one per line, like `WEB_PORT=8443`.
 
 ## Join first, as teacher
 
-In the Luanti app choose Join Game, enter the server's address and port 30000, use the name `teacher` and pick a password. Then type `/grantme all`. Do this before any student joins, because whoever takes the name `teacher` first owns the server.
+In the Luanti app choose Join Game, enter the server's address and port 30000, use the name `teacher` and pick a password. Or open `https://SERVER:30000/` in a browser, choose **First time? Choose a password**, and sign in as `teacher`. Then type `/grantme all`. Do this before any student joins, because whoever takes the name `teacher` first owns the server.
 
 ## The roster
 
@@ -64,6 +80,8 @@ Then type `/roster reload` in the game. `ADD=1` keeps the names already there, a
 | `class.txt` | your class list |
 | `minetest.conf` | the settings. Restart after a change: `docker compose restart` |
 | `world/` | the world, the accounts and the roster |
+| `tls/` | the certificate for the web page and the dashboard |
+| `dashboard/` | the dashboard's password, stored as a hash |
 | `server.log` | the server's log |
 
 The folder holds student names and password hashes. Keep it private.
@@ -110,11 +128,23 @@ On Linux, run the `chown` line above on the new `data` folder before the last co
 
 ## The teacher dashboard
 
-Not in the Docker image yet.
+Open `https://SERVER:30067/`. The password is printed once, on the first start:
+
+```
+docker compose logs | grep "Dashboard password"
+```
+
+Write it down. An update starts a new container with a new log, and the line is gone. To choose your own, set `DASHBOARD_PASSWORD` and run `docker compose up -d`. When you sign in to the web game with a teacher account, the dashboard also opens beside the game. If it doesn't appear, open the dashboard's address once and accept the certificate. It also does not appear on a teacher's very first sign-in, because the account is still being made. It does from the next one.
+
+Anyone on the network can reach the dashboard's sign-in. Five wrong passwords lock that address out for a minute. To keep it to the server itself, use `DASHBOARD_PORT=127.0.0.1:30067`.
 
 ## Web players
 
-Not in the Docker image yet. Players use the Luanti app.
+Students open `https://SERVER:30000/` and sign in with their name and password. The server makes its own certificate on the first start, so each browser warns once: choose Advanced, then continue to the site. If your school has a certificate for the server, put it in `data/tls` as `cert.pem` and `key.pem` and restart.
+
+After closing or reloading the page, wait half a minute before signing in again. Until then the server thinks you are still connected.
+
+The server sees every web player as coming from the same address, so the alert for a name arriving from a new address cannot tell web players apart.
 
 ## Test it as a student
 

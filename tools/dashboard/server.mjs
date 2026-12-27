@@ -14,6 +14,8 @@
 //   --host ADDR      default 127.0.0.1. Anything else exposes the login page to that network.
 //   --cert F --key F serve HTTPS. Without them it is plain HTTP, which is fine on 127.0.0.1 only.
 //   --config FILE    where the password hash lives (default ~/.config/luanti-dashboard.json)
+//   --page-port N      like --page-origin, when the address is not known ahead of time: the game
+//                      page at this port on whatever host name the request came to
 //   --page-origin URL  the game page that may show this page in a side pane, for example
 //                    https://127.0.0.1:30000 (the origin only). Lets that page ask "is the teacher
 //                    signed in?" and frame this one. Without it, nothing may frame the dashboard.
@@ -55,6 +57,16 @@ const commandsFile = path.join(worldDir, 'dashboard/commands.jsonl');
 const STALE_S = 10;
 const NAME_OK = /^[A-Za-z0-9_-]{1,20}$/;
 const pageOrigin = arg('page-origin', '');
+const pagePort = arg('page-port', '');
+// The origin of the game page that may show this one, for this request. With --page-port
+// it is whatever host name the request itself came to, at that port, for a server whose
+// address is not known ahead of time.
+function gameOrigin(req) {
+  if (pageOrigin) return pageOrigin;
+  if (!pagePort) return '';
+  const m = /^(\[[0-9a-fA-F:]+\]|[A-Za-z0-9.-]+)(:\d+)?$/.exec(req.headers.host || '');
+  return m ? `https://${m[1].toLowerCase()}${pagePort === '443' ? '' : ':' + pagePort}` : '';
+}
 const publishDir = arg('publish') ? path.resolve(arg('publish').replace(/^~/, home)) : '';
 const settingsFile = path.join(path.dirname(configFile), 'luanti-dashboard-settings.json');
 // The teacher's switches. Kept across restarts.
@@ -125,14 +137,15 @@ function signedIn(req) {
 }
 
 function send(res, status, body, type = 'application/json', extra = {}) {
+  const origin = res.gameOrigin || '';
   res.writeHead(status, {
     'Content-Type': type,
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
-    'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors " + (pageOrigin || "'none'"),
+    'Content-Security-Policy': "default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; frame-ancestors " + (origin || "'none'"),
     // The game page is cross-origin isolated, so it only frames a page that allows it (CORP)
     // and is itself cross-origin isolated (COEP).
-    ...(pageOrigin ? { 'Cross-Origin-Resource-Policy': 'cross-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' } : {}),
+    ...(origin ? { 'Cross-Origin-Resource-Policy': 'cross-origin', 'Cross-Origin-Embedder-Policy': 'require-corp' } : {}),
     ...extra,
   });
   res.end(typeof body === 'string' || Buffer.isBuffer(body) ? body : JSON.stringify(body));
@@ -163,11 +176,14 @@ function fromThisPage(req) {
 
 const page = fs.readFileSync(path.join(here, 'public/index.html'));
 
+const fromGamePage = (req) => !!gameOrigin(req) && req.headers.origin === gameOrigin(req);
+
 // The game page asks whether this browser is signed in, with its cookie. Only that page
 // is let read the answer.
 function corsFor(req) {
-  return pageOrigin && req.headers.origin === pageOrigin
-    ? { 'Access-Control-Allow-Origin': pageOrigin, 'Access-Control-Allow-Credentials': 'true', Vary: 'Origin' }
+  const origin = gameOrigin(req);
+  return fromGamePage(req)
+    ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Credentials': 'true', Vary: 'Origin' }
     : {};
 }
 
@@ -176,19 +192,19 @@ async function handle(req, res) {
   // Signing in with a teacher's game account. Only the game page may do this (it must send its
   // own origin), and the page asks first, so a student's password is never sent here.
   if (req.method === 'GET' && url.pathname === '/api/game-teacher') {
-    if (!pageOrigin || req.headers.origin !== pageOrigin) return send(res, 403, { error: 'no' });
+    if (!fromGamePage(req)) return send(res, 403, { error: 'no' });
     const name = url.searchParams.get('name') || '';
     return send(res, 200, { teacher: NAME_OK.test(name) && isTeacher(worldDir, name) }, 'application/json', corsFor(req));
   }
   // What a typed name is on the roster. It answers only for a name that already matches, so it
   // says nothing the game's own "not on the class list" refusal does not.
   if (req.method === 'GET' && url.pathname === '/api/roster-name') {
-    if (!pageOrigin || req.headers.origin !== pageOrigin) return send(res, 403, { error: 'no' });
+    if (!fromGamePage(req)) return send(res, 403, { error: 'no' });
     const typed = (url.searchParams.get('name') || '').slice(0, 60);
     return send(res, 200, { name: rosterName(worldDir, typed) }, 'application/json', corsFor(req));
   }
   if (req.method === 'POST' && url.pathname === '/api/game-login') {
-    if (!pageOrigin || req.headers.origin !== pageOrigin) return send(res, 403, { error: 'no' });
+    if (!fromGamePage(req)) return send(res, 403, { error: 'no' });
     const who = req.socket.remoteAddress || '';
     if (failures.blocked(who)) return send(res, 429, { error: 'Too many tries. Wait a minute.' }, 'application/json', corsFor(req));
     let body;
@@ -282,6 +298,7 @@ async function handle(req, res) {
 }
 
 const onRequest = (req, res) => {
+  res.gameOrigin = gameOrigin(req);
   handle(req, res).catch((err) => {
     console.error('request failed:', err.message);
     if (!res.headersSent) send(res, 500, { error: 'server error' });
