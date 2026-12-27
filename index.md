@@ -4,26 +4,18 @@ title: "Luanti Classroom"
 permalink: /
 ---
 
-<!-- DRAFT NOTES (delete before publishing)
-The picture on this page is a composite made 2026-12-26: Eric's screenshot of the hub (also in the blog post) beside a render of the dashboard page with invented sample students and no real names. It is not a screenshot of a live session.
-Home page text is Claude's. Every claim comes from the pages it links to (hub-world, classroom-mod, server-setup), written and tested on Eric's own Mac with his own classes.
-The Play the demo button and its one line are Claude's (2026-12-26). The demo is tested in Chrome on a Mac only.
-NOT checked: that anyone but Eric has run this; what a district IT department needs to approve it; privacy or student-data policy questions (the page says nothing about them on purpose);
-whether a lawyer agrees that GPL 3 or later is right for mod/ (it was chosen so the mod can run with VoxeLibre, which is GPL, without the derivative-work question); the Luanti and VoxeLibre names and logos (no logo is used here).
-Eric decides: the wording of "Who this is for," whether to name Build Lab here, and whether to add a browser-play section once that is looked into. -->
+# Luanti Classroom (Luanti Lab)
 
-# Luanti Classroom
+A Minecraft-like world for your class, built on the free, open-source [Luanti](https://www.luanti.org/) engine and the VoxeLibre game. It gives a teacher a class roster, a building plot for every student, places with their own rules, and the tools to run a room of students in one world.
 
-A classroom layer for [Luanti](https://www.luanti.org/), the open-source voxel game engine, running the VoxeLibre game. It gives a teacher a class roster, a building plot for every student, places with their own rules, and the tools to run a room of students in one world. It runs on one Mac with no Docker. Students need the free Luanti client and nothing else.
-
-I built it for my own middle and high school classes, where it is a brain break, a reward, and a way to teach teamwork and building. The Build Lab class plan is one use of it. Yours may be a different one.
+I built it for my own middle and high school classes, where it is a brain break, a reward, and a way to teach teamwork and building.
 
 ![The hub with five gates on the left, and the teacher dashboard in a narrow pane on the right listing students, their teams and where they are](/assets/img/lab-with-dashboard.jpg)
 
-*The game on the left, the teacher dashboard beside it on the right. The students in the pane are sample names.*
+*The game on the left, the teacher dashboard beside it on the right.*
 
-<p class="play"><a class="button" href="https://porttack.github.io/luanti-demo/">Play the demo</a>
-<span>Walk the hub with five pretend students. About 52 MB the first time. Use a computer with a keyboard and mouse.</span></p>
+<p class="play"><a class="button" href="https://porttack.github.io/luanti-demo/">Play the teacher demo</a>
+<span>Walk the hub with five pretend students. Use a computer with a keyboard and mouse.</span></p>
 
 ## What it does
 
@@ -52,7 +44,7 @@ Teachers who want a Luanti server for a class, and the school staff who help set
 
 ## Status
 
-It runs my classes today. It has been tested with real Luanti clients on macOS, and with a class of about a dozen students online at once. It has not been tested with 100 students on the server together. The [hub world page](/hub-world/) lists what is tested and what is not.
+I developed an earlier version of this in the last 2 weeks of class in December 2026. Students beta tested it and made many suggestions. They did not pine for "real" Minecraft as Luanti seemed fairly complete to them. There's more to learn next semester. The [hub world page](/hub-world/) lists what we tested.
 
 ## Source and licence
 

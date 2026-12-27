@@ -1,6 +1,7 @@
 # luanti-classroom
 
-A classroom layer for [Luanti](https://www.luanti.org/) running VoxeLibre: a class
+A Minecraft-like world for your class, built on the free, open-source
+[Luanti](https://www.luanti.org/) engine and the VoxeLibre game: a class
 roster, a building plot for each student, places with their own rules (creative,
 ocean, survival, PvP, museum) reached from a hub, and staff tools. It runs on one
 Mac with no Docker. Published at
