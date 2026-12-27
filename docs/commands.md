@@ -1,237 +1,131 @@
 ---
 layout: page
-title: "Build Lab: Commands to Copy and Paste"
+title: "Build Lab: Commands in the Game"
 permalink: /commands/
 ---
 
 <!-- DRAFT NOTES (delete before publishing)
-A plain page of the commands for the server Mac, so they can be copied from a browser there. Everything here is also explained on /server-setup/
-and /day-1/. Run each block in Terminal on the server Mac. -->
+Rewritten by Claude on 2026-12-26 to hold only what is typed in the game. Most descriptions come from the classroom mod and hub world pages;
+the lines for the game's own commands are new. Terminal commands for the older setup moved to the server setup page. -->
 
-Every block below is meant to be copied into Terminal on the server Mac. The first line of each block, `cd ~/luanti`, puts you in the right folder. Explanations are on the [server setup page](/server-setup/) and the [Day 1 run sheet](/day-1/).
+Everything here is typed in the game chat: press `T`, type, press Enter. Students can use the first list. The rest are for staff, meaning any account with the `server` privilege. Terminal commands are on the pages for [a Mac]({{ '/mac/' | relative_url }}) and [Docker]({{ '/docker/' | relative_url }}).
 
-## Turn on teleport for new accounts, then restart
-
-1. See the current setting:
-
-```
-cd ~/luanti
-grep -n default_privs data/main-config/minetest.conf
-```
-
-2. Replace it with one that includes teleport:
-
-```
-cd ~/luanti
-sed -i '' '/^default_privs/d' data/main-config/minetest.conf
-echo "default_privs = interact, fly, teleport" >> data/main-config/minetest.conf
-grep -n "^default_privs" data/main-config/minetest.conf
-```
-
-The last line should print `default_privs = interact, fly, teleport` and nothing else.
-
-3. Restart the server:
-
-```
-cd ~/luanti
-docker compose restart
-sleep 30
-docker compose logs | tail -3
-```
-
-You should see `listening on [::]:30000`.
-
-4. Give teleport to accounts that already exist. In the game, as `teacher`, press `T` and type this once per account (change the name):
-
-```
-/grant TestS teleport
-```
-
-5. Test it. Join as a new student name, press `T`, type this, and press Enter:
-
-```
-/teleport 350,150,50
-```
-
-You should land in the air and fall to the ground.
-
-## First time you join as teacher
-
-The server owner doesn't automatically get teleport, bring, fly, rollback or time. In the game, as `teacher`, press `T` and type this once:
+## The first time, as teacher
 
 ```
 /grantme all
 ```
 
-It is saved with the account, so you don't repeat it.
+The server owner doesn't automatically get teleport, bring, fly, rollback or time. It is saved with the account, so you type it once.
 
-## Build the roster from class.txt
+## For students
 
-Put the class list in `~/luanti/class.txt`, one student per line: first name, last name or last initial, then the computer number.
+| Command | What it does |
+|---|---|
+| `/spot` | Go to your plot. |
+| `/visit NAME` | Go and look at a classmate's plot. |
+| `/invite NAME` | Let a classmate build in your plot. |
+| `/uninvite NAME` | Take that back. |
+| `/hub` | Go back to the hub. |
+| `/notes` | Write or change your answer to the question the teacher asked. |
 
-```
-Eric Brown 7
-Emma N 10
-Maria De La Cruz 12
-```
+## Run the class
 
-This **replaces** the whole roster file. If it can't find `class.txt` or the world folder, it says so and shows what it can see. It lists any line it skipped, such as one with no last initial, and warns about duplicate names. For the world on port 30001 (`data2`):
+| Command | What it does |
+|---|---|
+| `/freeze`, `/unfreeze` | Hold students in place, or let them move. |
+| `/lock`, `/unlock` | Stop all student building, or allow it again. |
+| `/pause`, `/resume` | Freeze and lock together, with a banner. |
+| `/classroom` | Show whether it's frozen or locked, and who is online. |
 
-```
-cd ~/luanti
-curl -fsSL -o make-roster.sh https://luanti-classroom.porttack.com/mod/make-roster.sh
-bash make-roster.sh class.txt data2
-```
+## Places
 
-For the world on port 30000, use `data` instead of `data2`. To make a whole new world as well, see [Create or Reset a World](/second-world/).
+The places are creative, ocean, survival, pvp and museum.
 
-## Lower the mob limits
+| Command | What it does |
+|---|---|
+| `/hub status` | How many students are in each place. |
+| `/area PLACE` | Go to a place without a portal. |
+| `/area survival 3`, `/area pvp 3` | Go to class 3's copy. |
+| `/world list` | Which places are open. |
+| `/world close PLACE`, `/world open PLACE` | Close or open a place, or `all`. Anyone inside a closed place goes back to the hub. |
+| `/world send NAME [PLACE]` | Send a student to the hub, or to a place. |
+| `/world ban NAME PLACE`, `/world unban NAME PLACE` | Keep a student out of a place, or `all`. `/world unban NAME` lifts all of theirs. |
+| `/world bans` | Who is banned from what. |
+| `/hub build` | Rebuild the hub platform. |
+| `/hub rebuild PLACE` | Erase and rebuild the floor of creative, ocean or the museum, including students' work there. |
 
-VoxeLibre allows up to 500 mobs at once, which can slow a server badly if students spawn a lot of them. These lower the limits, so there are at most 40 in the world and 8 per player. They replace any older limit lines, so you can run them more than once. I haven't tested whether the limits also stop mobs made with spawn eggs. The classroom mod blocks the eggs themselves, which covers that case.
+## Plots, gallery walks and grading
 
-```
-cd ~/luanti
-sed -i '' '/^mcl_mob_cap_/d' data/main-config/minetest.conf
-printf 'mcl_mob_cap_total = 40\nmcl_mob_cap_hostile = 10\nmcl_mob_cap_non_hostile = 30\nmcl_mob_cap_player = 8\n' >> data/main-config/minetest.conf
-docker compose restart luanti
-```
+| Command | What it does |
+|---|---|
+| `/spot NAME` | Send one student to their plot. |
+| `/spotall` | Send every student to their plot. |
+| `/gallery` | Send every student to the next classmate's plot. Press again for the next one. |
+| `/gallery N` | Shift everyone N plots along. |
+| `/gallery stop` | Send everyone back to their own plot. |
+| `/grade` | Go to your first student's plot, or the one you were last at. |
+| `/grade next`, `/grade prev` | Step through the plots. Wraps at the ends. |
+| `/grade NAME` | Go to one student's plot. |
+| `/grade list` | The students in order, with their computer and row, and who is online. |
+| `/clearinvites` | Forget every invitation. |
 
-For the world on port 30001, the same with `data2` and `luanti2`:
+## Who is on
 
-```
-cd ~/luanti
-sed -i '' '/^mcl_mob_cap_/d' data2/main-config/minetest.conf
-printf 'mcl_mob_cap_total = 40\nmcl_mob_cap_hostile = 10\nmcl_mob_cap_non_hostile = 30\nmcl_mob_cap_player = 8\n' >> data2/main-config/minetest.conf
-docker compose restart luanti2
-```
+| Command | What it does |
+|---|---|
+| `/who` | Who is online, with addresses and how long. |
+| `/where` | A window listing everyone online by place, with buttons to send a student to the hub or go to them. |
+| `/logins [n]` | The latest n joins, leaves and problems (10 by default), newest first, as "3 min ago". A `!` marks a refused name or a new address. |
+| `/activity [n]` | The same events as raw log lines, with full times. |
+| `/resetaddress NAME` | Forget the addresses a name has used. |
+| `/status` | The server's version and who is connected. |
 
-Each restart disconnects everyone in that world, so do it between classes.
+## The roster
 
-## Check the server
+| Command | What it does |
+|---|---|
+| `/roster` | Show the class list. |
+| `/roster list [CLASS]` | The class list grouped by class number, or just one class. |
+| `/roster add NAME [computer] [cN] [t]` | Add a name, with a computer number and a class, for example `/roster add MariaC 12 c3`. Add `t` for a teacher: `/roster add MrBrown t`. |
+| `/roster class N NAME ...` | Put one or more students in class N (0 to 10; 0 means no class). |
+| `/roster check` | Lists computer numbers used by more than one student. They share a creative plot. |
+| `/roster remove NAME` | Take a name off the list. |
+| `/roster reload` | Read `roster.txt` again after you edit it by hand. |
 
-```
-cd ~/luanti
-docker compose ps
-docker compose logs | tail -20
-docker stats --no-stream
-ipconfig getifaddr en0
-```
+## Mobs and the map
 
-## Stop, start, restart
+| Command | What it does |
+|---|---|
+| `/mobs` | Whether mobs are spawning, how many are out, and the server lag. |
+| `/mobs off`, `/mobs on` | Stop or start natural spawning. |
+| `/mobs near` | The students with the most mobs close to them. |
+| `/killmobs [PLACE]` | Remove every spawned mob that is loaded, or only those in one place. |
+| `/pregen all` | Make the survival and PvP map ahead of time. Run it with no students on. |
+| `/pregen survival 1`, `/pregen pvp 0` | Make one class's world. |
+| `/pregen status`, `/pregen stop` | Show progress, or stop. |
 
-```
-cd ~/luanti
-docker compose stop
-docker compose start
-docker compose restart
-```
+## The museum
 
-## Back up the world
+| Command | What it does |
+|---|---|
+| `/museum add NAME [title]` | Copy a student's creative plot into the next free exhibit. |
+| `/museum list` | What is in it. |
+| `/museum go [N]` | Go to the entrance, or to exhibit N. |
+| `/museum remove N` | Clear exhibit N. |
 
-```
-cd ~/luanti
-docker compose stop
-tar czf ~/luanti-backup-$(date +%F).tgz data/worlds
-docker compose start
-```
+## The game's own commands
 
-## Classroom mod: freeze, lock, pause
+| Command | What it does |
+|---|---|
+| `/privs NAME` | Show an account's privileges. |
+| `/grant NAME teleport`, `/revoke NAME teleport` | Give or take a privilege. |
+| `/teleport NAME` | Go to a student. |
+| `/teleport NAME 350,150,50` | Send a student to a spot. |
+| `/kick NAME` | Disconnect a student. |
+| `/setpassword NAME newpassword` | Set a student's password. |
+| `/rollback NAME 300` | Undo what that student did in the last 300 seconds. |
+| `/time 6000` | Set the time of day. |
+| `/clearobjects` | Remove every loose object and animal. It can be slow. |
 
-Install and test steps are on the [classroom mod page](/classroom-mod/). Once installed, in the game as `teacher`:
-
-```
-/freeze
-/unfreeze
-/lock
-/unlock
-/pause
-/resume
-/classroom
-```
-
-## Keep the Mac awake
-
-```
-sudo pmset -a sleep 0
-```
-
-## Mobs, daytime and sound
-
-```
-cd ~/luanti
-printf '\nmobs_spawn = false\ntime_speed = 0\ncreative_mode = true\nenable_damage = false\n' >> data/main-config/minetest.conf
-printf '\nmcl_game_music = false\nvl_cavesounds = false\nflame_sound = false\n' >> data/main-config/minetest.conf
-docker compose restart
-```
-
-## Load settings for a full class
-
-```
-cd ~/luanti
-printf '\nmax_block_send_distance = 8\nmax_block_generate_distance = 6\nactive_block_range = 2\n' >> data/main-config/minetest.conf
-docker compose restart
-```
-
-## Teleport check (UDP) from another Mac
-
-On the server Mac:
-
-```
-nc -u -l 30001
-```
-
-On the other Mac (replace SERVER-IP):
-
-```
-echo hello | nc -u -w1 SERVER-IP 30001
-```
-
-## In-game commands (type in chat as teacher)
-
-```
-/status
-/who
-/logins
-/hub
-/hub status
-/area ocean
-/area survival
-/world list
-/world close ocean
-/world open ocean
-/world send TestS
-/world send TestS survival
-/world ban TestS ocean
-/world unban TestS ocean
-/world bans
-/where
-/killmobs
-/killmobs survival
-/mobs
-/mobs off
-/mobs on
-/mobs near
-/pregen status
-/pregen all
-/pregen survival 1
-/pregen stop
-/roster list
-/roster add MariaC 12 c3
-/roster class 3 MariaC AnnaL
-/roster check
-/area survival 3
-/museum add EricB My Dragon
-/museum list
-/time 6000
-/privs TestS
-/grant TestS teleport
-/revoke TestS teleport
-/teleport TestS
-/teleport TestS 350,150,50
-/kick TestS
-/rollback TestS 300
-/setpassword TestS newpassword
-/clearobjects
-```
-
-Students can type `/notes` to write or change their answer to the question you asked from the [dashboard](/dashboard/).
+The [teacher dashboard]({{ '/dashboard/' | relative_url }}) does much of this without typing.

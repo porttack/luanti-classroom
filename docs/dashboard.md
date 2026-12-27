@@ -46,18 +46,9 @@ The program has to run on the same computer as the server, since it reads the wo
 
 ## Starting it
 
-Choose the teacher password once. It is stored as a salted hash in `~/.config/luanti-dashboard.json`, outside every repository:
+See [the dashboard on the Mac page]({{ '/mac/' | relative_url }}#the-teacher-dashboard). It isn't in the [Docker image]({{ '/docker/' | relative_url }}) yet.
 
-    cd tools/dashboard
-    node server.mjs --set-password
-
-Then run it:
-
-    node server.mjs --world ~/luanti-hub/world
-
-It listens on `127.0.0.1:30067`. Open `http://127.0.0.1:30067/` in a narrow window beside the game. `--port` changes the port.
-
-### Teams and capture the flag
+## Teams and capture the flag
 
 Open **Teams, capture the flag** in the pane.
 
@@ -67,19 +58,16 @@ Open **Teams, capture the flag** in the pane.
 - **Capture the flag.** Choose one class, then **Start flag game**. Each team that has students in the class gets a base in the class's PvP area, 60 blocks out from the middle, with its flag on a pole and a tall coloured beam above it. Team members are sent to their bases. Punch another team's flag to take it, and carry it to your own base while your own flag is home to score. Hitting a player on another team does no damage: it sends them back to their own base, and a flag they carried goes home. A carrier who dies or leaves also sends the flag home. First team to the goal wins, or **Stop** ends it. The scores show under the controls.
 - Nothing costs a student health, and the game is kept in memory, so a server restart ends it and removes any flags left standing.
 
-### In the game page: the side pane and the sound switch
+## In the game page: the side pane and the sound switch
 
-Two more options connect the dashboard to the browser game page (`luanti-wasm`'s `classroom.html`):
-
-    node server.mjs --world ~/luanti-hub/world --cert ... --key ... \
-        --page-origin https://127.0.0.1:30000 --publish ~/src/luanti-wasm/www
+Two options connect the dashboard to the browser game page (`luanti-wasm`'s `classroom.html`). How to start it with them is under [web players]({{ '/mac/' | relative_url }}#web-players).
 
 - `--page-origin` is the origin of the game page. When you sign in to the game with a teacher account (a name marked `t` in `roster.txt`, or any account with the `server` privilege), the page signs you in to the dashboard with the same name and password, and opens it as a narrow pane on the right with the game shrunk to fit. You type nothing extra. The page asks the dashboard whether the name is a teacher's before it sends the password, so a student's password never goes to the dashboard. The dashboard checks the password against the world's account file the way the game does, and only reads that file. Without this option, nothing may frame the dashboard and the dashboard keeps its own password.
 - **Sound off for everyone** is a checkbox on the dashboard. `--publish` writes a small file next to the game page every four seconds, and every browser client turns its sound off while the box is ticked. The page enforces it, so it does not reach the desktop game, and a student who knows how could get around it in their own browser. If the dashboard stops, the file goes stale and sound returns.
 
 - **Names at sign-in.** On the web sign-in page, capitals, spaces and periods in a name don't matter: `maria c` signs in as `MariaC`, spelled the way `roster.txt` has it. The page asks the dashboard for that spelling, so the dashboard has to be running and reachable from the student's browser. Without it, spaces and periods are still removed, and a student who gets the capitals wrong is told the right spelling and finds it filled in. If two names on the roster differ only in capitals, nothing is guessed.
 
-Any other `--host` exposes the login page to that network, so give it `--cert` and `--key` and use `https`. Keep student devices off that network or firewalled from the port. Five wrong passwords in a minute lock that address out for a minute, and a sign-in lasts twelve hours.
+Five wrong passwords in a minute lock that address out for a minute, and a sign-in lasts twelve hours.
 
 ## What is stored
 

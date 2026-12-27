@@ -9,6 +9,9 @@ Replaces the earlier hand-pasted second-world steps with one script (mod/new-wor
 mod, settings, roster, start), a refusal to delete without confirmation, and a confirmed wipe that saves a backup first and leaves one settings block. NOT tested: joining the new world from a
 client, or how 50 x 50 plots in a grid of 6 feel to students. -->
 
+**This is an older setup, from before the [hub world]({{ '/hub-world/' | relative_url }}).** For a new server, use [Run it on a Mac]({{ '/mac/' | relative_url }}) or [Run it in Docker]({{ '/docker/' | relative_url }}).
+{: .older}
+
 How to make a new world for a class, or wipe one and start over, with one command. It's meant for a class that should have its own world, such as class 2, so the other class's builds stay untouched. You need the [Mac server setup](/server-setup/) done and your first server working.
 
 Each world is its own server on its own port. Students join the same address with that world's port. Accounts, builds and settings are separate, and both worlds can run at the same time.

@@ -10,6 +10,9 @@ Companion to [the full plan](/plan/). Steps 1-6 were run end to end on an Apple 
 0.92.4 on Luanti 5.15.0 and listens on UDP 30000. NOT tested: joining from a client, the pmset and firewall steps, the backup and restore
 commands, and adding mods. Docker Desktop licensing for a school district is not something I checked. -->
 
+**This is an older setup, from before the [hub world]({{ '/hub-world/' | relative_url }}).** For a new server, use [Run it on a Mac]({{ '/mac/' | relative_url }}) or [Run it in Docker]({{ '/docker/' | relative_url }}).
+{: .older}
+
 How to get the [Build Lab](/plan/) server running on one Mac with Docker, copy and paste. About 20 minutes, most of it downloads.
 
 You need: a Mac on the classroom network (wired is best), an admin password, and the student Macs on the same network. Everything below runs in Terminal.
@@ -170,8 +173,6 @@ If any of these fails, don't run the class on it yet.
 
 A second class can have its own world on the same Mac; see [a second world for another class](/second-world/). For the first lesson itself, see the [Day 1 run sheet](/day-1/).
 
-All of the commands on this page, ready to copy, are on [one plain page](/commands/).
-
 ## Everyday commands
 
 Run these from `~/luanti`.
@@ -186,6 +187,225 @@ Run these from `~/luanti`.
 | Restore a backup | stop, replace `data/worlds` with the unpacked copy, start |
 
 For a nightly backup without stopping the server, copy `data/worlds` with cron. A copy taken mid-write can be inconsistent, so test restoring one before you rely on it.
+
+## Commands to copy and paste
+
+Each block is for Terminal on the server Mac.
+
+### Turn on teleport for new accounts, then restart
+
+1. See the current setting:
+
+```
+cd ~/luanti
+grep -n default_privs data/main-config/minetest.conf
+```
+
+2. Replace it with one that includes teleport:
+
+```
+cd ~/luanti
+sed -i '' '/^default_privs/d' data/main-config/minetest.conf
+echo "default_privs = interact, fly, teleport" >> data/main-config/minetest.conf
+grep -n "^default_privs" data/main-config/minetest.conf
+```
+
+The last line should print `default_privs = interact, fly, teleport` and nothing else.
+
+3. Restart the server:
+
+```
+cd ~/luanti
+docker compose restart
+sleep 30
+docker compose logs | tail -3
+```
+
+You should see `listening on [::]:30000`.
+
+4. Give teleport to accounts that already exist. In the game, as `teacher`, press `T` and type this once per account (change the name):
+
+```
+/grant TestS teleport
+```
+
+5. Test it. Join as a new student name, press `T`, type this, and press Enter:
+
+```
+/teleport 350,150,50
+```
+
+You should land in the air and fall to the ground.
+
+### Build the roster from class.txt
+
+Put the class list in `~/luanti/class.txt`, one student per line: first name, last name or last initial, then the computer number.
+
+```
+Eric Brown 7
+Emma N 10
+Maria De La Cruz 12
+```
+
+This **replaces** the whole roster file. If it can't find `class.txt` or the world folder, it says so and shows what it can see. It lists any line it skipped, such as one with no last initial, and warns about duplicate names. For the world on port 30001 (`data2`):
+
+```
+cd ~/luanti
+curl -fsSL -o make-roster.sh https://luanti-classroom.porttack.com/mod/make-roster.sh
+bash make-roster.sh class.txt data2
+```
+
+For the world on port 30000, use `data` instead of `data2`. To make a whole new world as well, see [Create or Reset a World](/second-world/).
+
+### Lower the mob limits
+
+VoxeLibre allows up to 500 mobs at once, which can slow a server badly if students spawn a lot of them. These lower the limits, so there are at most 40 in the world and 8 per player. They replace any older limit lines, so you can run them more than once. I haven't tested whether the limits also stop mobs made with spawn eggs. The classroom mod blocks the eggs themselves, which covers that case.
+
+```
+cd ~/luanti
+sed -i '' '/^mcl_mob_cap_/d' data/main-config/minetest.conf
+printf 'mcl_mob_cap_total = 40\nmcl_mob_cap_hostile = 10\nmcl_mob_cap_non_hostile = 30\nmcl_mob_cap_player = 8\n' >> data/main-config/minetest.conf
+docker compose restart luanti
+```
+
+For the world on port 30001, the same with `data2` and `luanti2`:
+
+```
+cd ~/luanti
+sed -i '' '/^mcl_mob_cap_/d' data2/main-config/minetest.conf
+printf 'mcl_mob_cap_total = 40\nmcl_mob_cap_hostile = 10\nmcl_mob_cap_non_hostile = 30\nmcl_mob_cap_player = 8\n' >> data2/main-config/minetest.conf
+docker compose restart luanti2
+```
+
+Each restart disconnects everyone in that world, so do it between classes.
+
+### Check the server
+
+```
+cd ~/luanti
+docker compose ps
+docker compose logs | tail -20
+docker stats --no-stream
+ipconfig getifaddr en0
+```
+
+### Stop, start, restart
+
+```
+cd ~/luanti
+docker compose stop
+docker compose start
+docker compose restart
+```
+
+### Back up the world
+
+```
+cd ~/luanti
+docker compose stop
+tar czf ~/luanti-backup-$(date +%F).tgz data/worlds
+docker compose start
+```
+
+### Keep the Mac awake
+
+```
+sudo pmset -a sleep 0
+```
+
+### Mobs, daytime and sound
+
+```
+cd ~/luanti
+printf '\nmobs_spawn = false\ntime_speed = 0\ncreative_mode = true\nenable_damage = false\n' >> data/main-config/minetest.conf
+printf '\nmcl_game_music = false\nvl_cavesounds = false\nflame_sound = false\n' >> data/main-config/minetest.conf
+docker compose restart
+```
+
+### Load settings for a full class
+
+```
+cd ~/luanti
+printf '\nmax_block_send_distance = 8\nmax_block_generate_distance = 6\nactive_block_range = 2\n' >> data/main-config/minetest.conf
+docker compose restart
+```
+
+### Teleport check (UDP) from another Mac
+
+On the server Mac:
+
+```
+nc -u -l 30001
+```
+
+On the other Mac (replace SERVER-IP):
+
+```
+echo hello | nc -u -w1 SERVER-IP 30001
+```
+
+## The classroom mod on this setup
+
+What it does is on the [classroom mod page](/classroom-mod/).
+
+Run on the server Mac. This is for the world on port 30000. Use `data2` and `luanti2` for the world on 30001.
+
+```
+cd ~/luanti
+mkdir -p data/mods/classroom
+for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua areas.lua portals.lua ocean.lua pregen.lua mobs.lua limits.lua counts.lua notes.lua roles.lua telemetry.lua teams.lua ctf.lua dashboard.lua mod.conf; do
+  curl -L -o data/mods/classroom/$f https://luanti-classroom.porttack.com/mod/classroom/$f
+done
+grep -q "load_mod_classroom" data/worlds/world/world.mt || echo "load_mod_classroom = true" >> data/worlds/world/world.mt
+```
+
+Add your roster (see above), then restart:
+
+```
+docker compose restart luanti
+sleep 30
+docker compose logs luanti | tail -5
+```
+
+For the second world:
+
+```
+cd ~/luanti
+mkdir -p data2/mods/classroom
+for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua areas.lua portals.lua ocean.lua pregen.lua mobs.lua limits.lua counts.lua notes.lua roles.lua telemetry.lua teams.lua ctf.lua dashboard.lua mod.conf; do
+  curl -L -o data2/mods/classroom/$f https://luanti-classroom.porttack.com/mod/classroom/$f
+done
+grep -q "load_mod_classroom" data2/worlds/world/world.mt || echo "load_mod_classroom = true" >> data2/worlds/world/world.mt
+docker compose restart luanti2
+```
+
+The restart disconnects everyone in that world, so do it between classes. To confirm it loaded, join as `teacher`, press `T` and type `/roster`.
+
+**Before you turn the roster on,** make sure `teacher` and any other staff can still get in. The server owner (`name = teacher` in the config) always can. Another teacher needs the `server` privilege on an account that already exists.
+
+**Accounts from earlier classes.** Anyone who already has an account but isn't on the roster is refused after you add the file. That includes test accounts. Add them with `/roster add NAME` if you need them.
+
+To make the roster from a class list, put it in `~/luanti/class.txt`, one student per line: first name, last name or last initial, then the computer number. This replaces the whole roster file. Run it from `~/luanti`, and use `data` instead of `data2` for the world on 30000:
+
+```
+curl -fsSL -o make-roster.sh https://luanti-classroom.porttack.com/mod/make-roster.sh
+bash make-roster.sh class.txt data2
+```
+
+It writes `EricB 7`, `EmmaN 10` and `MariaC 12` from `Eric Brown 7`, `Emma N 10` and `Maria De La Cruz 12`. If it can't find a file, it says so. It lists any line it skipped and warns about duplicates. Fix duplicate names by hand, for example `EricB2`. To make a whole new world with a roster, see [a second world](/second-world/).
+
+With the roster in place, a student types `/spot` and lands in their plot. You can send the whole class at once with `/spotall`. This also means you can stop giving new accounts the `teleport` privilege. In `minetest.conf`, change the line to `default_privs = interact, fly` and restart. Students who already have `teleport` keep it, and you can take it back with `/revoke NAME teleport`.
+
+To see joins and leaves in Luanti's own log: `docker compose logs luanti | grep -E "joins game|leaves game|same name"`. The mod's copy is `data/worlds/world/activity.log`.
+
+To take the mod out:
+
+```
+cd ~/luanti
+rm -rf data/mods/classroom
+sed -i '' '/load_mod_classroom/d' data/worlds/world/world.mt
+docker compose restart luanti
+```
 
 ## When the client version changes
 

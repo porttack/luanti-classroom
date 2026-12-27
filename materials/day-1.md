@@ -25,7 +25,7 @@ Part of the [Build Lab plan](/plan/). Written for 110 minutes with a class of un
 
 Slides for the room (44 slides, with your notes under each): [Day 1 slides](/day-1-slides/). Press N for notes, or add `?outline=1` to the address for a printable outline.
 
-The server commands in one copy-and-paste place: [commands page](/commands/).
+The server commands in one copy-and-paste place: [server setup](/server-setup/#commands-to-copy-and-paste).
 
 Print these pages:
 

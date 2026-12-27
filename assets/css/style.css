@@ -41,6 +41,8 @@ body {
 .nav .dd ul { display: none; position: absolute; left: 0; top: 100%; z-index: 20; min-width: 15rem; margin: 0; padding: .3rem 0; list-style: none;
   background: var(--grass-dark); border: 3px solid var(--ink); box-shadow: 5px 5px 0 rgba(0,0,0,.4); }
 .nav .dd:hover ul, .nav .dd:focus-within ul { display: block; }
+.nav .dd ul li.navlabel { color: #fff; opacity: .75; font-size: .8rem; padding: .5rem .9rem .1rem; border-top: 2px solid var(--ink); margin-top: .3rem; }
+.older { border: 3px solid var(--ink); border-left: 10px solid var(--dirt); padding: .6rem .9rem; }
 .nav .dd ul a { display: block; padding: .3rem .9rem; border-bottom: 0; white-space: nowrap; }
 .nav .dd ul a:hover, .nav .dd ul a:focus { background: var(--grass); }
 main.wrap { padding-top: 1.6rem; padding-bottom: 3rem; }

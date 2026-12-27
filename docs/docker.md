@@ -9,10 +9,10 @@ Written by Claude on 2026-12-26. None of the words are Eric's.
 Tested with Docker Desktop on an Apple Silicon Mac: the build, a first start from compose.yaml, a stop and restart,
 make-roster, and checks of the plots and a museum copy with a scratch test mod. The Intel (amd64) image built and
 started under emulation.
-NOT tested: joining from a real client, a Linux host (including the chown step), Windows, a school server, or a class's
+NOT tested: the start-over steps, joining from a real client, a Linux host (including the chown step), Windows, a school server, or a class's
 load. The dashboard and browser play are not in the image. No image is published to a registry, so each server builds it. -->
 
-The [hub world]({{ '/hub-world/' | relative_url }}) as a Docker container, for a server that runs Docker: Luanti 5.18.1, the VoxeLibre game and the classroom mod. It has the same settings as the Mac script. On a Mac of your own, the [script on the hub page]({{ '/hub-world/' | relative_url }}) is simpler and needs no Docker.
+The [hub world]({{ '/hub-world/' | relative_url }}) as a Docker container, for a server that runs Docker: Luanti 5.18.1, the VoxeLibre game and the classroom mod. It has the same settings as the Mac script. On a Mac of your own, the [Mac script]({{ '/mac/' | relative_url }}) is simpler and needs no Docker.
 
 The teacher dashboard and browser play are not in it yet.
 
@@ -37,11 +37,27 @@ docker compose logs -f
 
 The first start builds the hub and the floors. Wait for `all areas are built`, which takes about a minute on my Mac. Press Control-C to stop watching; the server keeps running.
 
+- **Another port:** `PORT=30001 docker compose up -d`
+- **Time zone:** the default is `America/Los_Angeles`. Set `TZ` for yours.
+- **Music:** the game's background music and jukebox discs are left out to keep the image small. `MUSIC=1 docker compose up -d --build` puts them in. Background music is also switched off in the settings, so to hear it, set `mcl_game_music = true` in `data/minetest.conf` and restart.
+
+To keep a setting, put it in a file named `.env` beside `compose.yaml`, one per line, like `PORT=30001`.
+
 ## Join first, as teacher
 
 In the Luanti app choose Join Game, enter the server's address and port 30000, use the name `teacher` and pick a password. Then type `/grantme all`. Do this before any student joins, because whoever takes the name `teacher` first owns the server.
 
-## What is in the data folder
+## The roster
+
+Your first list is `data/class.txt`, above. To add another class later, put its list in `data`, then:
+
+```
+docker compose exec -e ADD=1 -e CLASSNUM=3 hub make-roster period3.txt
+```
+
+Then type `/roster reload` in the game. `ADD=1` keeps the names already there, and `CLASSNUM=3` gives that class its own survival and PvP worlds.
+
+## Settings and files
 
 | | |
 |---|---|
@@ -52,41 +68,57 @@ In the Luanti app choose Join Game, enter the server's address and port 30000, u
 
 The folder holds student names and password hashes. Keep it private.
 
-## Add a class later
+All the settings are listed on the [classroom mod page]({{ '/classroom-mod/' | relative_url }}#settings).
 
-Put the new list in `data`, then:
+## Keep it running
+
+The server comes back by itself after a crash or a restart of the computer, as long as Docker starts.
+
+- **Check it:** `docker compose ps` and `docker compose logs --tail 20`
+- **Restart it,** which disconnects everyone: `docker compose restart`
+- **Stop it:** `docker compose down`. The data folder stays.
+
+## Update
+
+Your world and settings are kept. It disconnects everyone, so do it outside class.
 
 ```
-docker compose exec -e ADD=1 -e CLASSNUM=3 hub make-roster period3.txt
+git pull
+docker compose up -d --build
 ```
 
-Then type `/roster reload` in the game. `ADD=1` keeps the names already there, and `CLASSNUM=3` gives that class its own survival and PvP worlds.
+## Back up and start over
 
-## Back up, update, stop
-
-Restarting disconnects everyone, so do these outside class.
+To back up:
 
 ```
-# back up
 docker compose stop
 tar czf ~/classroom-backup-$(date +%F).tgz data
 docker compose start
-
-# update to the latest mod. Your world and settings are kept.
-git pull
-docker compose up -d --build
-
-# stop. The data folder stays.
-docker compose down
 ```
 
-## Options
+To start over with an empty world, keeping the old one and your class list:
 
-- **Another port:** `PORT=30001 docker compose up -d`
-- **Time zone:** the default is `America/Los_Angeles`. Set `TZ` for yours.
-- **Music:** the game's background music and jukebox discs are left out to keep the image small. `MUSIC=1 docker compose up -d --build` puts them in.
+```
+docker compose down
+old=data-old-$(date +%F)
+mv data $old && mkdir data && cp $old/class.txt data/
+docker compose up -d
+```
 
-To keep a setting, put it in a file named `.env` beside `compose.yaml`, one per line, like `PORT=30001`.
+On Linux, run the `chown` line above on the new `data` folder before the last command.
+
+## The teacher dashboard
+
+Not in the Docker image yet.
+
+## Web players
+
+Not in the Docker image yet. Players use the Luanti app.
+
+## Test it as a student
+
+The [checklist on the Mac page]({{ '/mac/' | relative_url }}#test-it-as-a-student) works here too.
 
 ## Client versions
 

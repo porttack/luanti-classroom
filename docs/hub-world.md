@@ -36,34 +36,17 @@ One world on one port. Students start on neutral ground in the sky, the **hub**,
 - **Staff are switched too,** so you see what a student sees, and survival really is survival for you. But you're never held in an area or limited in what you can build. `/gamemode creative` changes yours.
 - A student found outside every place is sent back to the hub, and `/hub` takes anyone home.
 
-This runs on a Mac with no Docker. The Luanti app you already have is the server.
+## Run it
 
-## 1. Run it
+The server runs [on a Mac with no Docker]({{ '/mac/' | relative_url }}), or [in Docker]({{ '/docker/' | relative_url }}). Those pages have the setup.
 
-On the Mac that will run the server, in Terminal:
+## Look around
 
-```
-mkdir -p ~/luanti-hub && cd ~/luanti-hub
-curl -fsSL -o hub-local.sh https://luanti-classroom.porttack.com/mod/hub-local.sh
-bash hub-local.sh
-```
+You're standing at the middle of a round hub platform. Five gates stand on an arc in front of you, like a semicircle, about 24 blocks away. Each is an upright iron ring with nine glowing chevrons and a glowing disc across the middle, in the style of a Stargate: blue for creative, teal for the ocean, green for survival, red for survival with PvP, gold for the museum. The name of each is shown on your screen.
 
-The first time it downloads what it needs (the Luanti app if you don't have one, and the VoxeLibre game, checked against a known checksum), builds the world, and starts the server in that Terminal window. It takes a minute or two, and the hub, the museum and the creative floor are built on the first start. Everything lives in the folder `~/luanti-hub`, and your normal Luanti data isn't touched. Press Control-C, or close the window, to stop it.
+Walk into a portal. `/hub` goes home. `/area creative`, `/area ocean`, `/area survival`, `/area pvp` and `/area museum` take you straight to a place. `/hub status` says how many students are in each. `/world list` shows which places are open. `/world close ocean` closes a place: its gate is labelled CLOSED, students can't enter, and anyone inside, teachers too, goes back to the hub within a second. `/world open ocean` opens it again, and `all` works for both. To go into a closed place yourself, open it first. The [teacher dashboard]({{ '/dashboard/' | relative_url }}) has a checkbox for each place. Other names work everywhere a place is named: build for creative, sea, reef or underwater for ocean, wild or adventure for survival, arena or fight for pvp, gallery or exhibit for museum. The closed list is saved with the world. `/world send STUDENT` brings one student back to the hub, and `/world send STUDENT ocean` takes them somewhere else. `/world ban STUDENT ocean` keeps one student out of a place (`all` for every place): if they are inside they go home, and the gate turns them away after that. `/world unban STUDENT ocean` lifts it, and `/world unban STUDENT` lifts all of that student's bans. `/world bans` lists who is banned from what. Bans are saved with the world and apply to students only, not staff. `/hub build` rebuilds the platform if you break it. The museum, creative and ocean floors are built once and then left alone, because students' work lives there. `/hub rebuild ocean` (or `museum`, `creative`) erases that floor and builds it again.
 
-- **A different port:** `PORT=30001 bash hub-local.sh`. The default is 30000.
-- **A class list for the roster:** put `class.txt` in the folder you run it from, one student per line, like `Eric Brown 7`. The script builds the roster, so only your students can join, and the computer number decides each plot. Without one, anyone who can reach the server can join.
-- **Starting over:** `bash hub-local.sh reset` saves a backup in your home folder, wipes the world, and sets it up again.
-- **Keep the Mac awake** while it runs, or the server stops: `caffeinate -i bash hub-local.sh`.
-- **Updating the mod** after a change on this site: run `bash hub-local.sh` again. It downloads the latest files and restarts the server. If the hub layout changed, it rebuilds the hub by itself.
-
-## 2. Join it and look around
-
-1. Open the Luanti app. Go to Join Game, enter `localhost` and the port (or the Mac's network address, from other computers), and the name `teacher`. Choose a password.
-2. In the game chat, type `/grantme all`. The owner account doesn't get teleport, time or rollback until you do.
-3. You're standing at the middle of a round hub platform. Five gates stand on an arc in front of you, like a semicircle, about 24 blocks away. Each is an upright iron ring with nine glowing chevrons and a glowing disc across the middle, in the style of a Stargate: blue for creative, teal for the ocean, green for survival, red for survival with PvP, gold for the museum. The name of each is shown on your screen.
-4. Walk into a portal. `/hub` goes home. `/area creative`, `/area ocean`, `/area survival`, `/area pvp` and `/area museum` take you straight to a place. `/hub status` says how many students are in each. `/world list` shows which places are open. `/world close ocean` closes a place: its gate is labelled CLOSED, students can't enter, and anyone inside, teachers too, goes back to the hub within a second. `/world open ocean` opens it again, and `all` works for both. To go into a closed place yourself, open it first. The [teacher dashboard]({{ '/dashboard/' | relative_url }}) has a checkbox for each place. Other names work everywhere a place is named: build for creative, sea, reef or underwater for ocean, wild or adventure for survival, arena or fight for pvp, gallery or exhibit for museum. The closed list is saved with the world. `/world send STUDENT` brings one student back to the hub, and `/world send STUDENT ocean` takes them somewhere else. `/world ban STUDENT ocean` keeps one student out of a place (`all` for every place): if they are inside they go home, and the gate turns them away after that. `/world unban STUDENT ocean` lifts it, and `/world unban STUDENT` lifts all of that student's bans. `/world bans` lists who is banned from what. Bans are saved with the world and apply to students only, not staff. `/hub build` rebuilds the platform if you break it. The museum, creative and ocean floors are built once and then left alone, because students' work lives there. `/hub rebuild ocean` (or `museum`, `creative`) erases that floor and builds it again.
-
-## 3. The museum
+## The museum
 
 The museum is a gallery of good builds. For now it copies creative plots, not ocean plots. Students can walk and fly around it and look, but they can't build, break or change anything. You put builds in by copying a student's plot.
 
@@ -78,29 +61,6 @@ That copies EricB's plot (everything from the lowest ground in it up to the high
 - There are 36 exhibits, each 100 × 100 with the copied plot in the middle, in a grid of 6, with a plaza at the entrance and a return portal to the hub.
 - `/museum list` shows what's in it. `/museum go` takes you to the plaza, and `/museum go 3` to exhibit 3. `/museum remove 3` clears exhibit 3. The student's own plot is not changed by any of this.
 
-## 4. Test it as a student
-
-Staff aren't limited, so to see the building and item rules you need a non-staff account. The easiest is a second Luanti window on the same Mac with its own settings, so it doesn't disturb your teacher window:
-
-```
-mkdir -p ~/luanti-hub/testclient
-HOME=~/luanti-hub/testclient ~/Applications/luanti.app/Contents/MacOS/luanti
-```
-
-(Use the path to your Luanti app if it isn't in `~/Applications`.) A second Luanti opens. Join as a name that isn't `teacher`, such as `TestS`. If you made a roster, the server will refuse the name until you add it, so in your teacher window type `/roster add TestS 1`.
-
-Then walk the student through this list:
-
-1. **Hub.** You start on the platform, in creative mode. You can fly. You can't place or break anything. Try a sword or a potion: it says "That item is not allowed here." Look for the five text labels.
-2. **Creative portal.** You land on the grass floor, in the middle of your plot. You can place building blocks in your plot only, and not outside it.
-   **Ocean portal.** You land on the sea floor under water, in the middle of your plot. Place some blocks. They replace the water. You can swim up to the surface, and you can't drown.
-3. **`/hub`, then the survival portal.** You land on land somewhere in the survival area, after a moment while the map is made. You're in survival mode: no flying, an empty inventory, and the creative items are not with you.
-4. Dig and place something. Check that a sword and food work. Spawn eggs and TNT shouldn't.
-5. **`/hub` again.** Your creative inventory is back, and the survival things are gone.
-6. **The PvP portal.** Same as survival, with a separate inventory. With a second student account in this area, you should be able to hurt each other. In the survival area you shouldn't.
-7. **The museum portal.** You can look and fly, and nothing can be changed. After you've copied a plot in with `/museum add`, its exhibit and label are there.
-8. Fly or walk out of an area's edge. You should be sent back to the hub.
-
 ## Where students are, mobs, and dying
 
 - `/where` opens a window (not chat, which keeps only about ten lines) listing everyone online: name, class, place and X, Z, sorted by place, with a count per place at the top. Click a name, then **Send to hub** or **Go to student**. Double-click goes to the student. **Refresh** updates the list.
@@ -108,25 +68,19 @@ Then walk the student through this list:
 - VoxeLibre has no limit per chunk. It limits mobs near each player, by kind, and in total. `mcl_mob_cap_player = 10` allows 10 mobs per player online, `mcl_mob_cap_total = 100` is the most in the whole world, and `mcl_mob_cap_hostile = 10` and `mcl_mob_cap_non_hostile = 30` cap each kind. VoxeLibre reads these once at startup, so changing them needs a restart.
 - `/mobs` shows whether natural spawning is on, how many mobs are out and the server lag. `/mobs off` and `/mobs on` switch spawning live, with no restart. `/mobs near` lists the students with the most mobs within 60 blocks of them. A lag watcher does the same job on its own: when the server lag stays above `classroom_lag_high` (default 0.4 seconds) for about 6 seconds and at least `classroom_lag_min_players` (default 4) are online, it removes the hostile mobs, turns spawning off and tells staff in chat. After about 30 seconds below `classroom_lag_ok` (0.15) it turns spawning back on. If you typed `/mobs off` it leaves spawning off. `classroom_lag_watch = false` turns the watcher off.
 - **Students can't walk off the edge of survival and PvP.** Each class's survival and PvP world is a square 600 blocks across (`classroom_play_radius = 300` blocks from the middle). A student who reaches the edge is put back where they stood a moment earlier and told "That is the edge of this world. Turn around." Landing spots from the portals are kept well inside it. The point is the server: terrain that nobody has visited has to be generated while the class waits, and that was the main load when a class explored survival and PvP. Staff are never held. `classroom_play_radius = 0` removes the edge.
-- **`/pregen` makes the map ahead of time.** `/pregen all` generates survival and PvP for every class on the roster (and class 0), out to the edge plus 120 blocks, because the server makes map a little beyond where a student stands. `/pregen survival 1` or `/pregen pvp 0` does one world, `/pregen status` shows progress and `/pregen stop` stops it after the current strip. Ground that already exists is not touched. Run it with no students on, because it lags the server. The first run took about two and a half minutes for four 840 × 840 worlds on the Mac, and added about 120 MB to the map. There is no console on the background server, so to run it without being in the game, add `classroom_pregen_on_start = true` to `minetest.conf`, start the server, and take the line out again afterward. Run `/pregen all` again after you add a class or change the radius.
+- **`/pregen` makes the map ahead of time.** `/pregen all` generates survival and PvP for every class on the roster (and class 0), out to the edge plus 120 blocks, because the server makes map a little beyond where a student stands. `/pregen survival 1` or `/pregen pvp 0` does one world, `/pregen status` shows progress and `/pregen stop` stops it after the current strip. Ground that already exists is not touched. Run it with no students on, because it lags the server. The first run took about two and a half minutes for four 840 × 840 worlds on the Mac, and added about 120 MB to the map. Run `/pregen all` again after you add a class or change the radius.
 - A student who dies in the PvP area drops everything where they died, and anyone can pick it up. A death anywhere else keeps the inventory. `classroom_pvp_drops = false` turns the drop off.
 - For 100 students, `classroom_max_computer = 100` makes room for 100 plots in creative and in the ocean. When you raise it, the new rows are added on the next restart and nothing already built is erased.
 
 ## Adding students and classes
 
-Only names on the roster can join (`~/luanti-hub/world/roster.txt`). Until there is a roster, anyone who can reach the server can join. A line is `Name computer [z] [cN]`, for example `MariaC 12 c3`: computer 12, class 3. Class numbers run 0 to 10, and 0 (or nothing) means no class.
+Only names on the roster can join (`roster.txt` in the world folder). Until there is a roster, anyone who can reach the server can join. A line is `Name computer [z] [cN]`, for example `MariaC 12 c3`: computer 12, class 3. Class numbers run 0 to 10, and 0 (or nothing) means no class.
 
 The class number picks which copy of the survival and PvP worlds a student is sent to. Each class has its own copy of both, 2500 blocks apart: class 0 is the original, class 1 is 2500 blocks to the side, and so on. Students in different classes can't see each other's builds there, can't dig them up and can't steal from them. A student found in another class's copy goes back to the hub. Creative, ocean and the museum are shared by all classes, so students' plots there come from their computer number. Staff can enter any class's copy with `/area survival 3` or `/area pvp 3`.
 
 To swap in a fresh survival world for a class, move the class to an unused number: `/roster class 6 MariaC ...`. The old world stays on disk under the old number. Class 0 also has a world, so you can park a class there when you're done with it.
 
-To load a class from a text file, one line per student like `Eric Brown 7`:
-
-```
-CLASSNUM=3 ADD=1 bash make-roster.sh period3.txt data ~/luanti-hub/world
-```
-
-`CLASSNUM=3` puts everyone in class 3. `ADD=1` keeps the names already on the roster, so you can load one class at a time. The old roster is saved as `roster.txt.bak`. `/roster add NAME 12 c3` adds one student, `/roster list` shows who is in which class, and `/roster check` finds two students who share a computer number, because they would share a creative plot. If a class has the same computer numbers as another class, give the second class different numbers, or the two classes will share plots.
+`/roster add NAME 12 c3` adds one student, `/roster list` shows who is in which class, and `/roster check` finds two students who share a computer number, because they would share a creative plot. If a class has the same computer numbers as another class, give the second class different numbers, or the two classes will share plots. To load a whole class from a list, see [the Mac page]({{ '/mac/' | relative_url }}#the-roster) or [the Docker page]({{ '/docker/' | relative_url }}#the-roster).
 
 ## What's tested
 
@@ -156,7 +110,7 @@ What isn't tested yet: how any of it looks (nobody has seen the platform, the po
 | Museum | X 11900 to 12800, Z −50 to 800, a flat floor at height 250 |
 | Ocean | X 15040 to 15360, Z 15 to 885, a sand floor at height 250 under 24 blocks of water |
 
-The settings are in `~/luanti-hub/minetest.conf`: `classroom_hub` (on), `classroom_hub_y` (200), `classroom_creative_y` (250), `classroom_ocean_depth` (24), `classroom_ocean_wildlife` (10), `classroom_max_computer` (100, set by the script), `classroom_play_radius` (300), and the plot and item settings from the [classroom mod page](/classroom-mod/#settings). Restart the server after you change one. The server log is `~/luanti-hub/server.log`.
+The settings are in `minetest.conf`: `classroom_hub` (on), `classroom_hub_y` (200), `classroom_creative_y` (250), `classroom_ocean_depth` (24), `classroom_ocean_wildlife` (10), `classroom_max_computer` (100), `classroom_play_radius` (300), and the plot and item settings from the [classroom mod page](/classroom-mod/#settings). Restart the server after you change one. Where the file and the log are is on the [Mac]({{ '/mac/' | relative_url }}#settings-and-files) and [Docker]({{ '/docker/' | relative_url }}#settings-and-files) pages.
 
 ## Later: ocean work, submarines and robots
 
@@ -169,5 +123,3 @@ The settings are in `~/luanti-hub/minetest.conf`: `classroom_hub` (on), `classro
 3. **A programmable robot.** A student writes short Lua that moves it (`forward(3)`, `turn()`, `grab()`), running in a sandbox with limits, the way the Luacontroller already does for doors. It's the most valuable and the most work, and the sandbox has to be safe so one student's code can't hurt the server.
 
 Latitude and longitude, state names and countries, from your earlier list, could each be an area on a map with labelled places. An underwater settlement area could be the ocean with a seabed built to look like a site. None of these is built.
-
-If you want a text console for the server, start it with `TERMINAL=1 bash hub-local.sh`. That console isn't tested here.

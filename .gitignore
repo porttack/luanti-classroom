@@ -10,4 +10,4 @@ attic/
 notes/BuildLabProjectHandoff26-12-21.md
 
 # The Docker server's world, settings and class list. It holds student names.
-docker/data/
+docker/data*/

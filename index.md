@@ -30,9 +30,10 @@ I built it for my own middle and high school classes, where it is a brain break,
 
 <div class="cards">
   <div class="card"><h3><a href="{{ '/hub-world/' | relative_url }}">The hub world</a></h3><p>What students see, the five places and their rules, what is tested and what is not.</p></div>
-  <div class="card"><h3><a href="{{ '/server-setup/' | relative_url }}">Server setup</a></h3><p>Run it on a Mac, start to finish.</p></div>
+  <div class="card"><h3><a href="{{ '/mac/' | relative_url }}">Run it on a Mac</a></h3><p>Start to finish, with no Docker.</p></div>
+  <div class="card"><h3><a href="{{ '/docker/' | relative_url }}">Run it in Docker</a></h3><p>The same hub, on a server that runs Docker.</p></div>
   <div class="card"><h3><a href="{{ '/classroom-mod/' | relative_url }}">The classroom mod</a></h3><p>The roster, plots, staff commands and every setting.</p></div>
-  <div class="card"><h3><a href="{{ '/commands/' | relative_url }}">Commands</a></h3><p>Teacher commands and server commands to copy and paste.</p></div>
+  <div class="card"><h3><a href="{{ '/commands/' | relative_url }}">Commands</a></h3><p>What to type in the game, for you and your students.</p></div>
   <div class="card"><h3><a href="{{ '/plan/' | relative_url }}">The class plan</a></h3><p>How I use it to teach teamwork: why a game, the norms, the twenty units in outline.</p></div>
   <div class="card"><h3><a href="{{ '/lessons/' | relative_url }}">Lessons</a></h3><p>The units by phase, with the Day 1 run sheet, slides and exit ticket.</p></div>
   <div class="card"><h3><a href="{{ '/teacher-sheet/' | relative_url }}">Cheat sheets</a></h3><p>One printed page each: <a href="{{ '/teacher-sheet/' | relative_url }}">teacher</a> and <a href="{{ '/student-sheet/' | relative_url }}">student</a>.</p></div>

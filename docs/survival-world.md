@@ -9,6 +9,9 @@ Optional copy-and-paste page for a survival-mode world, run alongside the graded
 starts, the world is created in survival mode with damage on, and the classroom mod loads with the item limits. NOT tested, because it needs a real connected player: how survival plays for students
 (hunger, crafting, respawning), and whether peaceful mobs alone keep the server light. -->
 
+**This is an older setup, from before the [hub world]({{ '/hub-world/' | relative_url }}).** For a new server, use [Run it on a Mac]({{ '/mac/' | relative_url }}) or [Run it in Docker]({{ '/docker/' | relative_url }}).
+{: .older}
+
 For free time or a change of pace. This is a **separate world** on its own port (30002), and it leaves your graded worlds alone. Don't switch an existing world to survival: students have builds in it, and the plots would stop them from mining and gathering.
 
 What's different from the build-lab worlds:
@@ -102,7 +105,7 @@ cd ~/luanti
 cp data2/worlds/world/roster.txt data3/worlds/world/roster.txt && cat data3/worlds/world/roster.txt
 ```
 
-Use `data` instead of `data2` if your list is in the world on port 30000. If `cp` says the file isn't there, build the roster first from the [commands page](/commands/#build-the-roster-from-classtxt). The plots part is switched off in this world, so the computer numbers in the file don't matter here. The same rules apply as in your other worlds: only listed names can join, a second login under the same name is refused, and `/logins` shows who came and went.
+Use `data` instead of `data2` if your list is in the world on port 30000. If `cp` says the file isn't there, build the roster first from the [commands page](/server-setup/#build-the-roster-from-classtxt). The plots part is switched off in this world, so the computer numbers in the file don't matter here. The same rules apply as in your other worlds: only listed names can join, a second login under the same name is refused, and `/logins` shows who came and went.
 
 ## 3. Set yourself up
 

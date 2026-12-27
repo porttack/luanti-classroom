@@ -18,7 +18,7 @@ A server mod for classroom control. It runs on the server only, so the student M
 
 **Where students can build (plots).** Each student has one plot and can place and dig only there. A plot is 50 blocks wide (east and west) around X = computer number × 50, and 50 blocks long (north and south), centered on the class row Z. With the default row Z = 50, it runs from Z = 25 to Z = 74. Everything else is off limits to a student: other students' plots, the spawn area, open ground. A student who tries gets a message, and nothing changes. Staff are never limited. Explosions and mods aren't affected, so keep `mcl_explosions_griefing = false`.
 
-Classes in separate worlds can all use Z = 50. Two classes in one world need rows at least 50 apart, such as Z = 50 and Z = 150, or their plots overlap. You can change the size in `data/main-config/minetest.conf` with `classroom_plot_width` (default 50) and `classroom_plot_length` (default 50). A world with builds in the older 20 by 100 strips keeps them if you set those to 20 and 100.
+Classes in separate worlds can all use Z = 50. Two classes in one world need rows at least 50 apart, such as Z = 50 and Z = 150, or their plots overlap. You can change the size in `minetest.conf` with `classroom_plot_width` (default 50) and `classroom_plot_length` (default 50). A world with builds in the older 20 by 100 strips keeps them if you set those to 20 and 100.
 
 **Getting to a spot.** `/spot` sends a student to their plot, so they don't type coordinates or need the teleport privilege.
 
@@ -26,7 +26,7 @@ Classes in separate worlds can all use Z = 50. Two classes in one world need row
 
 **What students can place and use (an allowlist).** Students can place and use only building blocks. Everything else is off by default: potions, spawn eggs, redstone parts, weapons, tools, food, buckets, TNT, and whatever turns up next. You don't have to think of each one, because anything not on the allowed list doesn't work for a student. They can still dig with their hands and still pick items up, and a student who tries to use something else gets "That item is not allowed in this class." Staff are exempt.
 
-VoxeLibre labels its plain building blocks (stone, wood, glass, wool, slabs, stairs, concrete and so on), about 1,000 of them, and that label is the default allowed list. The label is deliberately strict. It leaves out decorations, so fences, glass panes, torches, ladders, signs, flowers, doors and beds won't work until you allow them. Add one line to `data/main-config/minetest.conf` to allow all of those:
+VoxeLibre labels its plain building blocks (stone, wood, glass, wool, slabs, stairs, concrete and so on), about 1,000 of them, and that label is the default allowed list. The label is deliberately strict. It leaves out decorations, so fences, glass panes, torches, ladders, signs, flowers, doors and beds won't work until you allow them. Add one line to `minetest.conf` to allow all of those:
 
 ```
 classroom_allowed_items = group:building_block, group:deco_block
@@ -40,37 +40,7 @@ To go back to the old behavior, where everything works except a list, set `class
 
 **Class control.** Freeze, lock and pause, as before.
 
-| Command | Who | What it does |
-|---|---|---|
-| `/roster` | staff | Show the class list. |
-| `/roster list [CLASS]` | staff | The class list grouped by class number, or just one class. |
-| `/roster add NAME [computer] [cN] [t]` | staff | Add a name, with a computer number and a class, for example `/roster add MariaC 12 c3`. Add `t` for a teacher: `/roster add MrBrown t`. |
-| `/roster class N NAME ...` | staff | Put one or more students in class N (0 to 10; 0 means no class). |
-| `/roster check` | staff | Lists computer numbers used by more than one student. They share a creative plot. |
-| `/roster remove NAME` | staff | Take a name off the list. |
-| `/roster reload` | staff | Read `roster.txt` again after you edit it by hand. |
-| `/spot` | anyone | Go to your plot. |
-| `/spot NAME` | staff | Send one student to their plot. |
-| `/spotall` | staff | Send every student to their plot. |
-| `/visit NAME` | anyone | Go and look at a classmate's plot. |
-| `/gallery` | staff | Send every student to the next classmate's plot. Press again for the next one. |
-| `/gallery N` | staff | Shift everyone N plots along. |
-| `/gallery stop` | staff | Send everyone back to their own plot. |
-| `/grade` | staff | Go to your first student's plot, or the one you were last at. |
-| `/grade next`, `/grade prev` | staff | Step through the plots. Wraps at the ends. |
-| `/grade NAME` | staff | Go to one student's plot. |
-| `/grade list` | staff | The students in order, with their computer and row, and who is online. |
-| `/who` | staff | Who is online, with addresses and how long. |
-| `/logins [n]` | staff | The latest n joins, leaves and problems (10 by default), newest first, as "3 min ago". A `!` marks a refused name or a new address. |
-| `/activity [n]` | staff | The same events as raw log lines, with full times. |
-| `/resetaddress NAME` | staff | Forget the addresses a name has used. |
-| `/invite NAME` | anyone | Let a classmate build in your plot. |
-| `/uninvite NAME` | anyone | Take that back. |
-| `/clearinvites` | staff | Forget every invitation. |
-| `/freeze`, `/unfreeze` | staff | Hold students in place, or let them move. |
-| `/lock`, `/unlock` | staff | Stop all student building, or allow it again. |
-| `/pause`, `/resume` | staff | Freeze and lock together, with a banner. |
-| `/classroom` | staff | Show whether it's frozen or locked, and who is online. |
+Every command is listed on [Commands in the game]({{ '/commands/' | relative_url }}).
 
 **Staff means any account with the `server` privilege.** The server owner has it automatically. To make another teacher staff, run `/grant THEIRNAME server` (or `/grant THEIRNAME all`). Freeze, lock and invitations reset when the server restarts. The roster and the plots come from the file, so they don't.
 
@@ -86,63 +56,21 @@ AvaL 3 100
 ```
 
 - The game needs names exactly as written, capital letters included. The web sign-in page fixes capitals, spaces and periods by itself (see the [dashboard](/dashboard/)); in the desktop app, a student with the wrong capitals is told the right spelling. Lines starting with `#` are ignored.
-- Without a Z, the student gets the default row, 50. Change it with `classroom_default_z = 50` in `data/main-config/minetest.conf`. A class that shares the world but uses another row puts its Z on each line.
+- Without a Z, the student gets the default row, 50. Change it with `classroom_default_z = 50` in `minetest.conf`. A class that shares the world but uses another row puts its Z on each line.
 - A name with no computer number can join but has no plot, so they can't build until you add one. In class, `/roster add EricB 7` does it in seconds.
 - The file is read again every time someone tries to join, so you can edit it without a restart.
 
-To make the roster from a class list, put it in `~/luanti/class.txt`, one student per line: first name, last name or last initial, then the computer number. This replaces the whole roster file. Run it from `~/luanti`, and use `data` instead of `data2` for the world on 30000:
-
-```
-curl -fsSL -o make-roster.sh https://luanti-classroom.porttack.com/mod/make-roster.sh
-bash make-roster.sh class.txt data2
-```
-
-It writes `EricB 7`, `EmmaN 10` and `MariaC 12` from `Eric Brown 7`, `Emma N 10` and `Maria De La Cruz 12`. If it can't find a file, it says so. It lists any line it skipped and warns about duplicates. Fix duplicate names by hand, for example `EricB2`. To make a whole new world with a roster, see [Create or Reset a World](/second-world/).
+To make the roster from a class list, see [the Mac page]({{ '/mac/' | relative_url }}#the-roster) or [the Docker page]({{ '/docker/' | relative_url }}#the-roster). A line like `Eric Brown 7` becomes `EricB 7`.
 
 Don't also run the separate `whitelist` mod. The roster does the same job.
 
 ## Install it
 
-Run on the server Mac. This is for the world on port 30000. Use `data2` and `luanti2` for the world on 30001.
-
-```
-cd ~/luanti
-mkdir -p data/mods/classroom
-for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua areas.lua portals.lua ocean.lua pregen.lua mobs.lua limits.lua counts.lua notes.lua roles.lua telemetry.lua teams.lua ctf.lua dashboard.lua mod.conf; do
-  curl -L -o data/mods/classroom/$f https://luanti-classroom.porttack.com/mod/classroom/$f
-done
-grep -q "load_mod_classroom" data/worlds/world/world.mt || echo "load_mod_classroom = true" >> data/worlds/world/world.mt
-```
-
-Add your roster (see above), then restart:
-
-```
-docker compose restart luanti
-sleep 30
-docker compose logs luanti | tail -5
-```
-
-For the second world:
-
-```
-cd ~/luanti
-mkdir -p data2/mods/classroom
-for f in init.lua activity.lua roster.lua plots.lua spots.lua viewing.lua areas.lua portals.lua ocean.lua pregen.lua mobs.lua limits.lua counts.lua notes.lua roles.lua telemetry.lua teams.lua ctf.lua dashboard.lua mod.conf; do
-  curl -L -o data2/mods/classroom/$f https://luanti-classroom.porttack.com/mod/classroom/$f
-done
-grep -q "load_mod_classroom" data2/worlds/world/world.mt || echo "load_mod_classroom = true" >> data2/worlds/world/world.mt
-docker compose restart luanti2
-```
-
-The restart disconnects everyone in that world, so do it between classes. To confirm it loaded, join as `teacher`, press `T` and type `/roster`.
-
-**Before you turn the roster on,** make sure `teacher` and any other staff can still get in. The server owner (`name = teacher` in the config) always can. Another teacher needs the `server` privilege on an account that already exists.
-
-**Accounts from earlier classes.** Anyone who already has an account but isn't on the roster is refused after you add the file. That includes test accounts. Add them with `/roster add NAME` if you need them.
+The [Mac]({{ '/mac/' | relative_url }}) and [Docker]({{ '/docker/' | relative_url }}) setups install it for you. To add it to the older Docker setup, see [server setup]({{ '/server-setup/' | relative_url }}#the-classroom-mod-on-this-setup).
 
 ## Settings
 
-These all go in `data/main-config/minetest.conf` (or `data2/...`), and need a restart of that world.
+These all go in `minetest.conf`, and need a restart of that world.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -196,13 +124,9 @@ Here is what `/logins` looks like:
 ```
 
 - **Two logins at once.** Luanti already refuses a second login under a name that is currently connected, and it logs the attempt as "tried to connect, but player with same name is already connected." You don't have to set anything up.
-- **What's recorded.** Luanti's own server log has a line for every join (with the address) and every leave. To see them, run `docker compose logs luanti | grep -E "joins game|leaves game|same name"`. The mod keeps a cleaner, permanent copy in the world folder at `data/worlds/world/activity.log`, with refusals and address changes added. In the game, `/logins` shows the last ten events with how long ago each was and a `!` on anything to look at, `/activity 20` shows the raw lines, and `/who` shows who is on now.
+- **What's recorded.** Luanti's own server log has a line for every join (with the address) and every leave. The mod keeps a cleaner, permanent copy in the world folder in `activity.log`, with refusals and address changes added. In the game, `/logins` shows the last ten events with how long ago each was and a `!` on anything to look at, `/activity 20` shows the raw lines, and `/who` shows who is on now.
 - **Someone using another student's name.** A password can't be stopped from being shared, and the server can't see which student is at the keyboard. What the server can do is notice. If a name joins from an address it hasn't used before, the staff alert says so. A new address isn't proof, because a Mac can get a new address from the school network and a student can change seats. It tells you whom to ask. If it's a false alarm, `/resetaddress NAME` clears the history.
 - **While the real student is offline,** only a password stops someone else. That's why the norm "keep it to yourself" matters, and why you can reset a password with `/setpassword NAME newpassword` as soon as there's a doubt.
-
-## Students no longer need to type coordinates
-
-With the roster in place, a student types `/spot` and lands in their plot. You can send the whole class at once with `/spotall`. This also means you can stop giving new accounts the `teleport` privilege. In `data/main-config/minetest.conf`, change the line to `default_privs = interact, fly` and restart. Students who already have `teleport` keep it, and you can take it back with `/revoke NAME teleport`.
 
 ## Try it with student accounts first
 
@@ -220,15 +144,6 @@ None of this has been used by a real student yet. Before class, join as `teacher
 10. **Anything unusual.** If you find another way to flood the world with something, tell me which.
 
 If any step doesn't work, tell me what you saw and I'll fix it.
-
-## Taking it out
-
-```
-cd ~/luanti
-rm -rf data/mods/classroom
-sed -i '' '/load_mod_classroom/d' data/worlds/world/world.mt
-docker compose restart luanti
-```
 
 ## How it works, briefly
 
