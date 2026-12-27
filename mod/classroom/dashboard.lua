@@ -203,6 +203,10 @@ return function(C)
 			if (a.computer or 1e9) ~= (b.computer or 1e9) then return (a.computer or 1e9) < (b.computer or 1e9) end
 			return a.name < b.name
 		end)
+		-- Is there a class list at all, and who online is on it?
+		for _, p in ipairs(players) do
+			p.listed = C.roster_get(p.name) ~= nil
+		end
 		local not_online = {}
 		for _, name in ipairs(C.roster_names and C.roster_names() or {}) do
 			if not online[name] and not untargeted(name) then
@@ -222,6 +226,7 @@ return function(C)
 				locked = C.state.locked,
 			},
 			max_class = C.max_class,
+			roster_on = C.roster_active(),
 			default_allowed = default_allowed,
 			team_defs = C.team_list(),
 			team_share = C.team_share(),
@@ -313,7 +318,98 @@ return function(C)
 		C.apply_player(player)
 	end
 
+	-- Forget what the dashboard had set for names that have been taken off the list, and
+	-- sign them out.
+	local function after_removal(names)
+		for _, name in ipairs(names) do
+			choices[name] = nil
+			C.state.paused[name] = nil
+			if core.get_player_by_name(name) then
+				core.kick_player(name, "You are no longer on the class list.")
+			end
+		end
+		save_choices()
+	end
+
+	local function one_class(c)
+		return type(c) == "number" and c % 1 == 0 and c >= 0 and c <= C.max_class
+	end
+
 	local handlers = {
+		roster_add = function(cmd)
+			if not one_class(cmd.class) then return false, "bad class" end
+			if type(cmd.students) ~= "table" or #cmd.students == 0 or #cmd.students > 200 then return false, "no students" end
+			local list, staff = {}, {}
+			for _, s in ipairs(cmd.students) do
+				local name = type(s) == "table" and s.name
+				local n = type(s) == "table" and s.computer or nil
+				if type(name) ~= "string" or #name > 20 or not name:match("^[%w_-]+$")
+						or (n ~= nil and (type(n) ~= "number" or n % 1 ~= 0 or n < 1)) then
+					return false, "bad student"
+				end
+				if untargeted(name) then
+					staff[#staff + 1] = name .. " (staff)"
+				else
+					list[#list + 1] = { name = name, computer = n }
+				end
+			end
+			local out, why = C.roster_add(list, cmd.class)
+			if not out then return false, why end
+			for _, x in ipairs(staff) do out.skipped[#out.skipped + 1] = x end
+			local where = cmd.class == 0 and "" or (" to class " .. cmd.class)
+			local parts = {}
+			if #out.added == 1 then
+				parts[#parts + 1] = "Added " .. out.added[1] .. where .. "."
+			elseif #out.added > 1 then
+				parts[#parts + 1] = "Added " .. #out.added .. " students" .. where .. "."
+			end
+			if #out.updated > 0 then parts[#parts + 1] = "New computer number: " .. table.concat(out.updated, ", ") .. "." end
+			if #out.skipped > 0 then parts[#parts + 1] = "Skipped: " .. table.concat(out.skipped, ", ") .. "." end
+			-- Two on one computer number share a plot: say so if it involves anyone just given one.
+			local new = {}
+			for _, n in ipairs(out.names) do new[n] = true end
+			for _, n in ipairs(out.updated) do new[n] = true end
+			local shared = {}
+			for _, d in ipairs(C.roster_duplicates()) do
+				for _, n in ipairs(d.names) do
+					if new[n] then
+						shared[#shared + 1] = "computer " .. d.computer .. " (" .. table.concat(d.names, ", ") .. ")"
+						break
+					end
+				end
+			end
+			if #shared > 0 then
+				local more = #shared > 5 and (" and " .. (#shared - 5) .. " more") or ""
+				while #shared > 5 do table.remove(shared) end
+				parts[#parts + 1] = "Sharing a plot: " .. table.concat(shared, "; ") .. more .. "."
+			end
+			return #out.added + #out.updated > 0, table.concat(parts, " ")
+		end,
+		roster_remove = function(cmd)
+			local name = cmd.name
+			if type(name) ~= "string" or not name:match("^[%w_-]+$") then return false, "bad name" end
+			if untargeted(name) then return false, name .. " is staff" end
+			local removed, why = C.roster_remove({ name })
+			if not removed then return false, why end
+			if #removed == 0 then return false, name .. " is not on the list" end
+			after_removal(removed)
+			return true, name .. " deleted from the list"
+		end,
+		roster_remove_class = function(cmd)
+			if not one_class(cmd.class) then return false, "pick one class" end
+			C.roster_load()
+			local names = {}
+			for _, name in ipairs(C.roster_names()) do
+				if C.class_of(name) == cmd.class and not untargeted(name) then
+					names[#names + 1] = name
+				end
+			end
+			local removed, why = C.roster_remove(names)
+			if not removed then return false, why end
+			if #removed == 0 then return false, "Nobody is in that class" end
+			after_removal(removed)
+			return true, #removed .. " deleted from the list"
+		end,
 		area_open = function(cmd)
 			if not C.hub_mode then return false, "This world has no places to close" end
 			local known = false

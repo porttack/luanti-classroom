@@ -12,6 +12,8 @@ tls=$data/tls
 
 web=${WEB:-1}
 dashboard=${DASHBOARD:-1}
+# With web players, the dashboard is part of the web page's address, /dashboard/, so there
+# is one certificate warning. Without them it has a port and a certificate of its own.
 # the ports as the outside world sees them ("127.0.0.1:30000" counts as 30000)
 web_port=${WEB_PORT:-30000}; web_port=${web_port##*:}
 dash_port=${DASHBOARD_PORT:-30067}; dash_port=${dash_port##*:}
@@ -39,6 +41,12 @@ if [ ! -f "$world/roster.txt" ]; then
     echo "No class.txt in the data folder, so there is no roster: anyone who can reach this server can join."
   fi
 fi
+
+# The name that owns the server: whoever joins with it first. The dashboard treats it as a
+# teacher and takes its game password.
+owner=$(sed -n 's/^[[:space:]]*name[[:space:]]*=[[:space:]]*\([A-Za-z0-9_-]*\)[[:space:]]*$/\1/p' "$conf" | tail -1)
+[ -f "$world/auth.sqlite" ] || [ -z "$owner" ] \
+  || echo "Before students do, join as $owner and choose a password. Whoever takes that name first owns the server."
 
 # A browser only runs the game on a secure page, so make a certificate the first time.
 # Replace tls/cert.pem and tls/key.pem with your own if you have them.
@@ -68,7 +76,7 @@ keep_running() {
 
 if [ "$web" = 1 ]; then
   pane="''"
-  [ "$dashboard" = 1 ] && pane="'https://' + location.hostname + ':$dash_port/'"
+  [ "$dashboard" = 1 ] && pane="'https://' + location.host + '/dashboard/'"
   cat > "$share/web/classroom-config.js" <<CONFIG
 // Written at each start by the server. The page and the proxy share one address.
 window.CLASSROOM = {
@@ -79,6 +87,7 @@ window.CLASSROOM = {
     address: '127.0.0.2',
     port: 30000,
     dashboard: $pane,
+    credits: 'credits.txt',
 };
 CONFIG
   cat > /tmp/lwproxy.toml <<CONFIG
@@ -100,28 +109,31 @@ port = 30000
 target = "127.0.0.1:30000"
 local_acks = true
 CONFIG
+  [ "$dashboard" = 1 ] && cat >> /tmp/lwproxy.toml <<CONFIG
+
+[forward]
+prefix = "/dashboard/"
+target = "127.0.0.1:30067"
+CONFIG
 fi
 
 if [ "$dashboard" = 1 ]; then
+  # A password of the dashboard's own is optional: it takes the teacher's game password.
   dash_config=$data/dashboard/config.json
   mkdir -p "$data/dashboard"
-  if [ -n "${DASHBOARD_PASSWORD:-}" ] || [ ! -f "$dash_config" ]; then
-    password=${DASHBOARD_PASSWORD:-}
-    if [ -z "$password" ]; then
-      password=$(tr -dc 'a-z0-9' </dev/urandom | head -c 12)
-      echo "Dashboard password, shown this once: $password"
-    elif [ ${#password} -lt 8 ]; then
+  if [ -n "${DASHBOARD_PASSWORD:-}" ]; then
+    if [ ${#DASHBOARD_PASSWORD} -lt 8 ]; then
       echo "DASHBOARD_PASSWORD needs 8 or more characters."
       exit 1
     fi
-    PW=$password OUT=$dash_config node --input-type=module -e "
+    OUT=$dash_config node --input-type=module -e "
       import fs from 'node:fs';
       import { hashPassword } from '$share/dashboard/auth.mjs';
-      fs.writeFileSync(process.env.OUT, JSON.stringify({ password: hashPassword(process.env.PW) }), { mode: 0o600 });
+      fs.writeFileSync(process.env.OUT, JSON.stringify({ password: hashPassword(process.env.DASHBOARD_PASSWORD) }), { mode: 0o600 });
     "
   fi
-  unset DASHBOARD_PASSWORD password
 fi
+unset DASHBOARD_PASSWORD
 
 luantiserver --world "$world" --config "$conf" --gameid mineclone2 --port 30000 --logfile "$data/server.log" "$@" &
 server=$!
@@ -134,10 +146,16 @@ if [ "$web" = 1 ]; then
   echo "Web players: https://<this computer>:$web_port/"
 fi
 if [ "$dashboard" = 1 ]; then
-  set -- --world "$world" --host 0.0.0.0 --port 30067 --cert "$tls/cert.pem" --key "$tls/key.pem" --config "$dash_config"
-  [ "$web" = 1 ] && set -- "$@" --page-port "$web_port" --publish "$share/web"
+  set -- --world "$world" --port 30067 --config "$dash_config" --owner "$owner"
+  if [ "$web" = 1 ]; then
+    set -- "$@" --host 127.0.0.1 --under /dashboard/ --page-port "$web_port" --publish "$share/web"
+    address="https://<this computer>:$web_port/dashboard/"
+  else
+    set -- "$@" --host 0.0.0.0 --cert "$tls/cert.pem" --key "$tls/key.pem"
+    address="https://<this computer>:$dash_port/"
+  fi
   keep_running "dashboard" node "$share/dashboard/server.mjs" "$@"
-  echo "Teacher dashboard: https://<this computer>:$dash_port/"
+  echo "Teacher dashboard: $address"
 fi
 
 status=0

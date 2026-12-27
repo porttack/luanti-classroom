@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Build Lab Showcase: Visitor Card"
+title: "Luanti Lab Showcase: Visitor Card"
 permalink: /capstone-visitor-card/
 ---
 
@@ -29,7 +29,7 @@ Not tried. -->
 
 {% for copy in (1..2) %}
 <div class="vc">
-<p><strong>Build Lab Showcase.</strong> Watch the team present, then circle a score on each line. <strong>2</strong> yes, clearly. <strong>1</strong> partly. <strong>0</strong> not at all.</p>
+<p><strong>Luanti Lab Showcase.</strong> Watch the team present, then circle a score on each line. <strong>2</strong> yes, clearly. <strong>1</strong> partly. <strong>0</strong> not at all.</p>
 <p><strong>Team:</strong> ______________________ &nbsp; <strong>Date:</strong> ____________</p>
 <table>
 <tr><th>Did the team...</th><th>Score</th></tr>

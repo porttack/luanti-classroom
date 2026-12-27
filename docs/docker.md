@@ -1,11 +1,12 @@
 ---
 layout: page
-title: "Build Lab: The Hub World in Docker"
+title: "Luanti Lab: The Hub World in Docker"
 permalink: /docker/
 ---
 
 <!-- DRAFT NOTES (delete before publishing)
 Written by Claude, 2026-12-26 and 27. None of the words are Eric's.
+The Class list section and the dashboard at /dashboard/ were added on 2026-12-27, also by Claude.
 Tested with Docker Desktop on an Apple Silicon Mac: the build; a first start with a class list; headless Chrome joining as a
 student name and as teacher; the teacher pane with the class list; a dashboard message arriving in the game; the proxy and
 dashboard restarting on their own; stop and restart; WEB=0 and DASHBOARD=0; a data folder made by the earlier server-only image.
@@ -35,7 +36,7 @@ mkdir data
 
 On Linux, give the folder to the account the server runs as: `sudo chown 30000:30000 data`.
 
-Put your class list in `data/class.txt`, one student per line: first name, last name or last initial, then the computer number, like `Eric Brown 7`. With a list, only those students can join. Without one, anyone who can reach the server can join.
+Put your class list in `data/class.txt`, one student per line: first name, last name or last initial, then the computer number, like `Eric Brown 7`. With a list, only those students can join. You can also leave this out and add students later in the dashboard, but until there is a list, anyone who can reach the server can join.
 
 ```
 docker compose up -d --build
@@ -48,14 +49,14 @@ The first build compiles the browser game and the proxy, so it takes about 20 mi
 |---|---|
 | the server's address, port `30000`, in the Luanti app | app players |
 | `https://SERVER:30000/` | web players |
-| `https://SERVER:30067/` | the teacher dashboard |
+| `https://SERVER:30000/dashboard/` | the teacher dashboard |
 
-`SERVER` is the server's name or IP address. Open port 30000 (both UDP and TCP) and port 30067 (TCP) in its firewall.
+`SERVER` is the server's name or IP address. Open port 30000 (both UDP and TCP) in its firewall.
 
-- **Other ports:** `PORT` for app players (30000), `WEB_PORT` for web players (30000), `DASHBOARD_PORT` (30067)
+- **Other ports:** `PORT` for app players (30000), `WEB_PORT` for web players and the dashboard (30000)
 - **Name the server in the certificate:** `CLASSROOM_HOST=192.168.1.20`, set before the first start
-- **Dashboard password:** `DASHBOARD_PASSWORD`, 8 characters or more
-- **Turn parts off:** `WEB=0` for no web players, `DASHBOARD=0` for no dashboard
+- **Dashboard password:** `DASHBOARD_PASSWORD`, if you want one besides the teacher's
+- **Turn parts off:** `WEB=0` for no web players, `DASHBOARD=0` for no dashboard. With `WEB=0` the dashboard is at `https://SERVER:30067/`; open that port too, or change it with `DASHBOARD_PORT`.
 - **Time zone:** the default is `America/Los_Angeles`. Set `TZ` for yours.
 - **Music:** the game's background music and jukebox discs are left out to keep the image small. `MUSIC=1 docker compose up -d --build` puts them in. Background music is also switched off in the settings, so to hear it, set `mcl_game_music = true` in `data/minetest.conf` and restart.
 
@@ -65,9 +66,13 @@ To keep a setting, put it in a file named `.env` beside `compose.yaml`, one per 
 
 In the Luanti app choose Join Game, enter the server's address and port 30000, use the name `teacher` and pick a password. Or open `https://SERVER:30000/` in a browser, choose **First time? Choose a password**, and sign in as `teacher`. Then type `/grantme all`. Do this before any student joins, because whoever takes the name `teacher` first owns the server.
 
+That password is also the dashboard's. To add [another teacher]({{ '/hub-world/' | relative_url }}#adding-students-and-classes), use two commands in the game.
+
 ## The roster
 
-Your first list is `data/class.txt`, above. To add another class later, put its list in `data`, then:
+In the dashboard, open **Class list**, below the students. Choose the class, then type one name and press **Add**, or paste a whole list, one student a line, written like `Eric Brown 7` or `EricB 7`, and press **Add these students**. A student with no computer number gets a free one. To delete one student, press the **...** button on their line, then **Delete**. To delete a whole class, choose it at the top of the dashboard, then use the button under Class list. Deleting takes names off the list; accounts and everything built are kept.
+
+You can also load a file. Put it in `data`, then:
 
 ```
 docker compose exec -e ADD=1 -e CLASSNUM=3 hub make-roster period3.txt
@@ -83,7 +88,7 @@ Then type `/roster reload` in the game. `ADD=1` keeps the names already there, a
 | `minetest.conf` | the settings. Restart after a change: `docker compose restart` |
 | `world/` | the world, the accounts and the roster |
 | `tls/` | the certificate for the web page and the dashboard |
-| `dashboard/` | the dashboard's password, stored as a hash |
+| `dashboard/` | the dashboard's settings |
 | `server.log` | the server's log |
 
 The folder holds student names and password hashes. Keep it private.
@@ -130,15 +135,9 @@ On Linux, run the `chown` line above on the new `data` folder before the last co
 
 ## The teacher dashboard
 
-Open `https://SERVER:30067/`. The password is printed once, on the first start:
+When you sign in to the web game as `teacher`, the dashboard opens beside the game. The first time, it takes a few seconds, while the game makes your account. It is also at `https://SERVER:30000/dashboard/`, with your `teacher` password from the game. To give the dashboard a second password of its own, set `DASHBOARD_PASSWORD` and run `docker compose up -d`.
 
-```
-docker compose logs | grep "Dashboard password"
-```
-
-Write it down. An update starts a new container with a new log, and the line is gone. To choose your own, set `DASHBOARD_PASSWORD` and run `docker compose up -d`. When you sign in to the web game with a teacher account, the dashboard also opens beside the game. If it doesn't appear, open the dashboard's address once and accept the certificate. It also does not appear on a teacher's very first sign-in, because the account is still being made. It does from the next one.
-
-Anyone on the network can reach the dashboard's sign-in. Five wrong passwords lock that address out for a minute. To keep it to the server itself, use `DASHBOARD_PORT=127.0.0.1:30067`.
+It shares the web page's address, so anyone who can open the game page can reach its sign-in. Five wrong passwords lock that computer out for a minute.
 
 ## Web players
 

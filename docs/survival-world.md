@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Build Lab: A Survival World for Fun"
+title: "Luanti Lab: A Survival World for Fun"
 permalink: /survival-world/
 ---
 
@@ -14,7 +14,7 @@ starts, the world is created in survival mode with damage on, and the classroom 
 
 For free time or a change of pace. This is a **separate world** on its own port (30002), and it leaves your graded worlds alone. Don't switch an existing world to survival: students have builds in it, and the plots would stop them from mining and gathering.
 
-What's different from the build-lab worlds:
+What's different from the Luanti Lab worlds:
 
 - **Survival mode.** Students have to gather materials, craft and eat. Nothing is handed to them in a menu, and damage is on.
 - **Peaceful mobs only.** Animals appear, hostile ones don't. The mob limits are low, 40 in the world and 8 per player.

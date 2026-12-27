@@ -12,8 +12,8 @@ services:
     image: luanti-classroom
     ports:
       - "${PORT:-30000}:30000/udp"              # players in the Luanti app
-      - "${WEB_PORT:-30000}:30000/tcp"          # web players
-      - "${DASHBOARD_PORT:-30067}:30067/tcp"    # teacher dashboard
+      - "${WEB_PORT:-30000}:30000/tcp"          # web players, and the dashboard at /dashboard/
+      - "${DASHBOARD_PORT:-30067}:30067/tcp"    # the dashboard's own port, used only with WEB=0
     volumes:
       # the world, settings, roster and log. It holds student names: keep it private.
       - ${DATA_DIR:-./data}:/var/lib/minetest
@@ -22,7 +22,7 @@ services:
       # the page and the dashboard need to know their ports as seen from outside
       - WEB_PORT=${WEB_PORT:-30000}
       - DASHBOARD_PORT=${DASHBOARD_PORT:-30067}
-      # set your own, 8 characters or more; otherwise one is made and printed once
+      # optional, 8 characters or more: a password for the dashboard besides the teacher's
       - DASHBOARD_PASSWORD=${DASHBOARD_PASSWORD:-}
       # the address students use, to name it in the certificate made on first start
       - CLASSROOM_HOST=${CLASSROOM_HOST:-}

@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Build Lab Day 1: Spot Finder"
+title: "Luanti Lab Day 1: Spot Finder"
 permalink: /spots/
 ---
 
@@ -12,7 +12,7 @@ see the run sheet. NOT tried on the real server: what the terrain looks like at 
   @media print { table { page-break-inside: avoid; } nav, header, footer, .site-header, .site-footer { display: none !important; } }
 </style>
 
-How students find their spot for [Build Lab Day 1](/day-1/). Every Mac has a **computer number**, and a spot comes from that number.
+How students find their spot for [Luanti Lab Day 1](/day-1/). Every Mac has a **computer number**, and a spot comes from that number.
 
 ## The rule
 

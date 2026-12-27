@@ -85,18 +85,34 @@ function withAuth(worldDir, fn) {
   }
 }
 
-// A teacher is a name marked t in the roster, or an account with the server privilege
-// (which includes the server owner).
-export function isTeacher(worldDir, name) {
+const storedPassword = (worldDir, name) => withAuth(worldDir,
+  (db) => db.prepare('SELECT password FROM auth WHERE name = ?').get(name)?.password);
+
+// A teacher is a name marked t in the roster, an account with the server privilege, or the
+// server owner (the `name` setting, when the caller knows it) once that account exists.
+export function isTeacher(worldDir, name, owner = '') {
   if (rosterTeachers(worldDir).has(name)) return true;
+  if (owner && name === owner && storedPassword(worldDir, name)) return true;
   return withAuth(worldDir, (db) => !!db.prepare(
     "SELECT 1 FROM auth a JOIN user_privileges p ON p.id = a.id WHERE a.name = ? AND p.privilege = 'server'",
   ).get(name)) === true;
 }
 
+// The teachers who have an account to sign in with.
+export function teacherAccounts(worldDir, owner = '') {
+  const withPriv = withAuth(worldDir, (db) => db.prepare(
+    "SELECT a.name FROM auth a JOIN user_privileges p ON p.id = a.id WHERE p.privilege = 'server'",
+  ).all().map((r) => r.name)) || [];
+  return [...new Set([owner, ...rosterTeachers(worldDir), ...withPriv])].filter((n) => n && storedPassword(worldDir, n));
+}
+
+// Whose game password this is, if a teacher's: the dashboard's sign-in asks for no name.
+export function teacherWithPassword(worldDir, password, owner = '') {
+  return teacherAccounts(worldDir, owner).find((n) => passwordMatches(n, password, storedPassword(worldDir, n))) || null;
+}
+
 // True if this is a teacher's account and the password is right.
-export function checkTeacherLogin(worldDir, name, password) {
-  if (!isTeacher(worldDir, name)) return false;
-  const stored = withAuth(worldDir, (db) => db.prepare('SELECT password FROM auth WHERE name = ?').get(name)?.password);
-  return passwordMatches(name, password, stored);
+export function checkTeacherLogin(worldDir, name, password, owner = '') {
+  if (!isTeacher(worldDir, name, owner)) return false;
+  return passwordMatches(name, password, storedPassword(worldDir, name));
 }

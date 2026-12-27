@@ -12,9 +12,6 @@ This repo is public. No student names, credentials or anything about colleagues 
   seem worth the size). Still to do: try it with a class, on a Linux server and with a
   real certificate, publish the image to a registry, and perhaps offer smaller images of
   the parts back upstream.
-- [ ] **Roster in the dashboard.** Upload a class list, and add and delete students there.
-  A teacher should never have to see or edit `roster.txt`, or know about `class.txt`
-  (on a Mac, a `class.txt` left in place rebuilds the roster on every run).
 - [ ] **One command for Docker.** Bringing up the server should be a single short command:
   no clone, no build, no folder to prepare. It needs a published image, so the licence
   question below comes first.
@@ -22,18 +19,9 @@ This repo is public. No student names, credentials or anything about colleagues 
   building the floors for the first time hangs until it is killed. The next start finishes
   the job. Seen in Docker; check the Mac script too, and find out whether it is the mod or
   Luanti.
-- [ ] **The teacher pane on a first sign-in.** In the browser game it does not open the very
-  first time a teacher signs in, because the page asks about the account before the game has
-  made it. The page (in the `luanti-wasm` fork) should ask again a few times.
-- [ ] **One address for the page and the dashboard.** Have the proxy (`lwproxy`) pass
-  `/dashboard/` through to the dashboard, so there is one port, one certificate warning
-  and nothing extra to open. It needs a change in the proxy fork, and the proxy has to
-  pass on each visitor's address so the wrong-password lockout stays per person.
 - [ ] **Publish the image.** The workflow is written (Actions, "Classroom image", run by
   hand). Rehearse it with "publish" unticked, run it for real, make the package public on
   GitHub (that cannot be undone), then put the one-line `docker run` on the Docker page.
-- [ ] **Credits on the sign-in page.** Web players can read them at `/credits.txt`; add a
-  link on the page (in the `luanti-wasm` fork).
 - [ ] **Licence notices for `luanti-demo`.** It serves the same browser game and game art, with
   short credits and no licence texts, and the repo has no licence for its own files.
 - [ ] **Textures and sounds over HTTPS.** They now come over the game's own connection,
@@ -41,7 +29,9 @@ This repo is public. No student names, credentials or anything about colleagues 
   files might make a first join much quicker, and porttack.com or a CDN could serve them.
   Luanti's `remote_media` setting does this for app players. In the browser game those
   requests still go through the proxy, so the page (in the `luanti-wasm` fork) would have
-  to fetch the files itself. Time a first join before building anything.
+  to fetch the files itself. Time a first join before building anything. The browser game
+  also does not check certificates (a setting in the upstream web port), which would need
+  looking at first.
 - [ ] **Packaging.** A macOS install dmg and a Homebrew recipe. Eventually pull requests upstream (from the `classroom` branches of the
   `luanti-wasm` and `lwproxy` forks). Decide first what goes in the package, and check the
   licences of everything it redistributes.
@@ -51,8 +41,6 @@ This repo is public. No student names, credentials or anything about colleagues 
 
 ## To decide
 
-- [ ] "Build Lab" or "Luanti Lab". Page titles, the server message and the world name
-  still say Build Lab.
 - [ ] A licence for `luanti-demo`.
 - [ ] The standards widget on the plan page, removed for now.
 - [ ] Whether the capstone rubric gets an eighth row for how the team worked together.

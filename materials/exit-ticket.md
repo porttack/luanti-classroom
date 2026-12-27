@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Build Lab Exit Ticket: Day 1"
+title: "Luanti Lab Exit Ticket: Day 1"
 permalink: /exit-ticket/
 ---
 
@@ -17,7 +17,7 @@ Eventually this belongs in learn. -->
   @media print { .page-content, .wrapper { padding-top: 0 !important; padding-bottom: 0 !important; } nav, header, footer, .site-header, .site-footer { display: none !important; } }
 </style>
 
-## Exit ticket: Build Lab, Day 1
+## Exit ticket: Luanti Lab, Day 1
 
 <div class="et-head">
 <span><strong>Name:</strong> ______________________</span>

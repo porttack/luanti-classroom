@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Eric Brown
-# new-world.sh: create a fresh Build Lab world, or wipe one and start over.
+# new-world.sh: create a fresh Luanti Lab world, or wipe one and start over.
 #
 #   cd ~/luanti
 #   bash new-world.sh luanti2 class.txt
@@ -94,7 +94,7 @@ cat >> "$conf" <<'EOF'
 name = teacher
 server_announce = false
 max_users = 60
-motd = Build Lab. Your plot is your plot.
+motd = Luanti Lab. Your plot is your plot.
 disallow_empty_password = true
 default_privs = interact, fly
 enable_pvp = false

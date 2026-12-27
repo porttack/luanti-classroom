@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Build Lab Server Setup on a Mac"
+title: "Luanti Lab Server Setup on a Mac"
 permalink: /server-setup/
 ---
 
@@ -13,7 +13,7 @@ commands, and adding mods. Docker Desktop licensing for a school district is not
 **This is an older setup, from before the [hub world]({{ '/hub-world/' | relative_url }}).** For a new server, use [Run it on a Mac]({{ '/mac/' | relative_url }}) or [Run it in Docker]({{ '/docker/' | relative_url }}).
 {: .older}
 
-How to get the [Build Lab](/plan/) server running on one Mac with Docker, copy and paste. About 20 minutes, most of it downloads.
+How to get the [Luanti Lab](/plan/) server running on one Mac with Docker, copy and paste. About 20 minutes, most of it downloads.
 
 You need: a Mac on the classroom network (wired is best), an admin password, and the student Macs on the same network. Everything below runs in Terminal.
 
@@ -100,11 +100,11 @@ docker compose stop
 
 cat >> data/main-config/minetest.conf <<'EOF'
 
-# ---- Build Lab ----
+# ---- Luanti Lab ----
 name = teacher
 server_announce = false
 max_users = 60
-motd = Build Lab. Your plot is your plot.
+motd = Luanti Lab. Your plot is your plot.
 disallow_empty_password = true
 default_privs = interact
 enable_pvp = false

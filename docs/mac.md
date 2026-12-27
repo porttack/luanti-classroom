@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Build Lab: Run It on a Mac"
+title: "Luanti Lab: Run It on a Mac"
 permalink: /mac/
 ---
 
@@ -34,7 +34,7 @@ The first time it downloads what it needs (the Luanti app if you don't have one,
 
 ## The roster
 
-Only names on the roster can join (`~/luanti-hub/world/roster.txt`). Put `class.txt` in `~/luanti-hub` before you start. If that file is still there, every run of the script rebuilds the roster from it.
+Only names on the roster can join (`~/luanti-hub/world/roster.txt`). Put `class.txt` in `~/luanti-hub` before you start, or add students later under **Class list** in the [dashboard]({{ '/dashboard/' | relative_url }}). The script builds the roster from the file again only when the file has changed, so students you add or delete in the dashboard stay that way. Rebuilding replaces the whole roster, and keeps the old one as `roster.txt.bak`.
 
 To add another class later, one student per line like `Eric Brown 7`:
 

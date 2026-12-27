@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Build Lab: Create or Reset a World"
+title: "Luanti Lab: Create or Reset a World"
 permalink: /second-world/
 ---
 

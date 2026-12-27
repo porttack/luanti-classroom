@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Build Lab Day 1: Teacher Run Sheet"
+title: "Luanti Lab Day 1: Teacher Run Sheet"
 permalink: /day-1/
 ---
 
@@ -21,7 +21,7 @@ Written from the conversation of 2026-12-02 and 2026-12-03 for a first run with 
   }
 </style>
 
-Part of the [Build Lab plan](/plan/). Written for 110 minutes with a class of under 20 (and a neighbor's class of about 30 in the same world), one spot each, on the Luanti server from the [setup page](/server-setup/).
+Part of the [Luanti Lab plan](/plan/). Written for 110 minutes with a class of under 20 (and a neighbor's class of about 30 in the same world), one spot each, on the Luanti server from the [setup page](/server-setup/).
 
 Slides for the room (44 slides, with your notes under each): [Day 1 slides](/day-1-slides/). Press N for notes, or add `?outline=1` to the address for a printable outline.
 

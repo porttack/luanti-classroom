@@ -181,7 +181,7 @@ For IT, or for a capable student administrator. If you just want a server runnin
 
 | Port | Instance |
 |---|---|
-| 30000/udp | Build Lab: the graded world, plot grid, Museum District |
+| 30000/udp | Luanti Lab: the graded world, plot grid, Museum District |
 | 30001/udp | Sandbox: free build, regenerated periodically |
 | 30002/udp | Dev world, if high school students are writing mods |
 
@@ -221,7 +221,7 @@ Set `port = 30001` in the sandbox's own config (in this image that's `main-confi
 ```
 server_announce = false
 max_users = 60                    # set above your largest roster
-motd = Build Lab. Your plot is your plot.
+motd = Luanti Lab. Your plot is your plot.
 disallow_empty_password = true
 default_privs = interact          # no "shout", so chat is off
 creative_mode = true

@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Build Lab: Commands in the Game"
+title: "Luanti Lab: Commands in the Game"
 permalink: /commands/
 ---
 

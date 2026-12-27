@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Build Lab: Telemetry"
+title: "Luanti Lab: Telemetry"
 permalink: /telemetry/
 ---
 

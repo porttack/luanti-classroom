@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Build Lab: Classroom Mod (roster, plots, spots, freeze, lock, pause)"
+title: "Luanti Lab: Classroom Mod (roster, plots, spots, freeze, lock, pause)"
 permalink: /classroom-mod/
 ---
 

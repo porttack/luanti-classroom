@@ -27,13 +27,18 @@
     opts = opts || {};
     const rnd = opts.random || Math.random;
     let now = opts.t0 || Math.floor(Date.now() / 1000);
-    const students = ROSTER.map(([name, cls, computer], i) => ({
+    const student = (name, cls, computer) => ({
       name, class: cls, computer,
-      online: i !== 4, wait: i === 4 ? 8 : 0, // Bolt arrives a little after the page opens
+      online: false, wait: 0,
       allowed: true, paused: false, team: 0, role: 0, note: '',
-      area: i === 1 ? 'creative' : 'hub',
-      built: { creative: [42, 118, 7, 63, 0][i], ocean: [0, 24, 0, 11, 0][i] }, limits: {},
+      area: 'hub', built: { creative: 0, ocean: 0 }, limits: {},
       ping: 35 + Math.floor(rnd() * 40), spike: 0, afk: false, idle: 0,
+    });
+    const students = ROSTER.map(([name, cls, computer], i) => ({
+      ...student(name, cls, computer),
+      online: i !== 4, wait: i === 4 ? 8 : 0, // Bolt arrives a little after the page opens
+      area: i === 1 ? 'creative' : 'hub',
+      built: { creative: [42, 118, 7, 63, 0][i], ocean: [0, 24, 0, 11, 0][i] },
     }));
     let games = []; // capture the flag, one per class
     let results = [];
@@ -129,7 +134,7 @@
         class: g.class, goal: g.goal, teams: g.teams, score: g.score, carriers: g.carriers, starting: g.starting > 0,
       }));
       return {
-        t: now, age_s: 0, stale: false, max_class: 2, team_share: share, note_question: question, role_defs: roles.map((r) => ({ ...r })),
+        t: now, age_s: 0, stale: false, max_class: 2, roster_on: students.length > 0, team_share: share, note_question: question, role_defs: roles.map((r) => ({ ...r })),
         team_defs: TEAMS.map((d, i) => ({ name: teamName(i + 1), color: d.color, colour: d.name })), ctf, players, not_online, results, mute,
         server: { players: players.length, lag_max: 0.02, uptime: 3600, frozen: false, locked: false },
         places: AREAS.filter((a) => a !== 'hub').map((key) => ({ key, open: !closed.has(key) })),
@@ -138,11 +143,63 @@
 
     function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
+    // The class list. A name as the real dashboard makes it: "Eric Brown" is EricB.
+    function gameName(words) {
+      const plain = words.map((w) => w.normalize('NFD').replace(/[^A-Za-z0-9_-]/g, ''));
+      const first = plain[0] || '', last = plain[plain.length - 1] || '';
+      const name = plain.length === 1 ? first : first && last ? first[0].toUpperCase() + first.slice(1).toLowerCase() + last[0].toUpperCase() : '';
+      return name.length <= 20 ? name : '';
+    }
+    function addStudents(cls, list) {
+      let added = 0;
+      const skipped = [];
+      for (const { name, computer } of list) {
+        if (find(name)) { skipped.push(name + ' (already on the list)'); continue; }
+        let n = computer;
+        for (let i = 1; !n; i++) if (!students.some((s) => s.computer === i)) n = i;
+        students.push(student(name, cls, n));
+        added++;
+      }
+      result(added > 0, (added ? added + ' added. In the demo they never sign in.' : '') + (skipped.length ? ' Skipped: ' + skipped.join(', ') + '.' : ''));
+    }
+    function classList(b) {
+      const done = () => ({ status: 200, data: { id: nextId - 1 } });
+      const words = (s) => String(s || '').trim().split(/\s+/).filter(Boolean);
+      const remove = (who) => { for (const s of who) students.splice(students.indexOf(s), 1); };
+      if (b.cmd === 'roster_add') {
+        const name = words(b.name).length ? gameName(words(b.name)) : '';
+        if (!name) return { status: 400, data: { error: 'Type a first and last name' } };
+        addStudents(b.class, [{ name, computer: Number(b.computer) || undefined }]);
+      } else if (b.cmd === 'roster_import') {
+        const list = String(b.text || '').split('\n').map((line) => {
+          const w = words(line);
+          const computer = /^\d+$/.test(w[w.length - 1]) ? Number(w.pop()) : undefined;
+          return { name: w.length >= 2 || /^.+[A-Z]/.test(w[0] || '') ? gameName(w) : '', computer };
+        }).filter((s) => s.name);
+        if (!list.length) return { status: 400, data: { error: 'No names in that list' } };
+        addStudents(b.class, list);
+      } else if (b.cmd === 'roster_remove') {
+        const s = find(b.name);
+        if (!s) return { status: 400, data: { error: 'no such student' } };
+        remove([s]);
+        result(true, b.name + ' deleted from the list');
+      } else {
+        const who = students.filter((s) => s.class === b.class);
+        remove(who);
+        result(who.length > 0, who.length + ' deleted from the list');
+      }
+      return done();
+    }
+
     function command(b) {
       if (game) game(b);
       const one = (fn) => { const s = find(b.name); if (!s) return { status: 400, data: { error: 'no such student' } }; fn(s); return { status: 200, data: { ok: true } }; };
       const many = (fn) => { for (const s of students) if (inClass(s, b.class)) fn(s); return { status: 200, data: { ok: true } }; };
       switch (b.cmd) {
+        case 'roster_add':
+        case 'roster_import':
+        case 'roster_remove':
+        case 'roster_remove_class': return classList(b);
         case 'pause': return one((s) => { s.paused = true; });
         case 'resume': return one((s) => { s.paused = false; });
         case 'allow': return one((s) => { s.allowed = true; if (!s.online) s.wait = 5; });
@@ -247,7 +304,8 @@
     setInterval(() => sim.tick(2), 2000);
     const realFetch = root.fetch.bind(root);
     root.fetch = (url, opt) => {
-      const path = String(url);
+      // the page asks for "api/...", beside itself
+      const path = String(url).replace(/^(?=api\/)/, '/');
       if (!path.startsWith('/api/')) return realFetch(url, opt);
       let body;
       try { body = opt && opt.body ? JSON.parse(opt.body) : undefined; } catch { body = undefined; }

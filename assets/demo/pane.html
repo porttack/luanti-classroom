@@ -15,10 +15,16 @@
   h1 .count { margin-left: auto; font-weight: 400; color: #9aa5b0; font-size: 13px; }
   .row { display: flex; gap: 6px; margin-top: 6px; }
   .row.all button { flex: 1; padding: 5px 4px; font-size: 13px; }
-  select, input[type=text], input[type=password], button {
+  select, input[type=text], input[type=password], input[type=number], textarea, button {
     font: inherit; color: inherit; background: #232a31; border: 1px solid #424c56; border-radius: 4px; padding: 5px 7px;
   }
-  select, input[type=text], input[type=password] { flex: 1; min-width: 0; }
+  select, input[type=text], input[type=password], textarea { flex: 1; min-width: 0; }
+  input[type=number] { width: 58px; flex: none; }
+  textarea { resize: vertical; font-size: 13px; }
+  #listbox { padding: 8px 10px 0; font-size: 12px; }
+  #listbox summary { cursor: pointer; }
+  #listbox p { margin: 6px 0 0; color: #8d99a5; }
+  #listbox p#lresult { color: #cfd8e0; overflow-wrap: anywhere; }
   button { cursor: pointer; }
   button:hover { background: #2d363e; }
   button.warn { border-color: #8a5a2b; }
@@ -83,6 +89,7 @@
   <h1>Luanti Lab dashboard</h1>
   <form id="loginform">
     <input type="password" id="pw" autocomplete="current-password" placeholder="Teacher password" required>
+    <p style="margin:6px 0 0;font-size:12px;color:#8d99a5">The one you use as teacher in the game.</p>
     <div class="row"><button class="main" style="flex:1" type="submit">Sign in</button></div>
     <div id="loginmsg" role="alert"></div>
   </form>
@@ -159,6 +166,22 @@
   <div id="toast" role="status"></div>
   <div id="msg" class="empty" hidden></div>
   <ul id="list"></ul>
+  <details id="listbox">
+    <summary>Class list: add and delete students</summary>
+    <p id="lnone" hidden>There is no class list, so anyone can join. Once a name is on it, only listed students can.</p>
+    <div class="row"><select id="lclass" aria-label="Class to add to"></select></div>
+    <form class="row" id="laddform">
+      <input type="text" id="lname" maxlength="60" placeholder="First and last name" aria-label="First and last name, or the exact name">
+      <input type="number" id="lcomp" min="1" max="999" placeholder="Desk" aria-label="Computer number" title="Computer number, which decides their plot. Left empty, they get a free one.">
+      <button type="submit" class="tiny">Add</button>
+    </form>
+    <p>"Eric Brown" signs in as EricB. You can also type EricB.</p>
+    <div class="row"><textarea id="ltext" rows="4" placeholder="Or paste a class, one student a line:&#10;Eric Brown 7&#10;Maria Cruz 12" aria-label="Class list to add"></textarea></div>
+    <div class="row"><button id="limport" type="button" class="tiny">Add these students</button></div>
+    <p id="lresult" role="status"></p>
+    <div class="row"><button id="ldelclass" type="button" class="tiny danger"></button></div>
+    <p>Deleting takes a name off the list. The account and everything built are kept.</p>
+  </details>
   <div style="padding:10px"><button id="logout" class="tiny" type="button">Sign out</button></div>
 </div>
 
@@ -215,7 +238,7 @@ function chip(text, cls) {
 }
 
 async function command(cmd) {
-  const r = await api('/api/command', cmd);
+  const r = await api('api/command', cmd);
   if (r.status === 401) { stop(); show('login'); return; }
   if (r.status !== 200) { toast(r.data.error || 'Not sent', true); return; }
   toast('Sent');
@@ -453,6 +476,56 @@ function passwordRow() {
   return row;
 }
 
+// Changes to the class list. The server's answer comes back in the state a moment later,
+// and stays on screen under Class list.
+let waiting = null; // { id, left } of the change whose answer is still to come
+let classPicked = false; // the teacher chose the class to add to
+async function rosterCommand(cmd) {
+  const r = await api('api/command', cmd);
+  if (r.status === 401) { stop(); show('login'); return false; }
+  if (r.status !== 200) { $('lresult').textContent = r.data.error || 'Not sent'; toast(r.data.error || 'Not sent', true); return false; }
+  waiting = { id: r.data.id, left: r.data.skipped || [] };
+  $('lresult').textContent = 'Sent\u2026';
+  setTimeout(refresh, 900);
+  return true;
+}
+
+// The students on the list in one class: everyone not online, and those online who are on it.
+const listedIn = (c) => [
+  ...state.players.filter((p) => !p.staff && p.listed !== false),
+  ...state.not_online,
+].filter((p) => p.class === c);
+
+function renderList() {
+  const select = $('lclass');
+  const max = state.max_class || 10;
+  if (select.options.length !== max + 1) {
+    select.textContent = '';
+    for (let c = 0; c <= max; c++) {
+      const o = document.createElement('option'); o.value = c; o.textContent = c === 0 ? 'Add to no class' : 'Add to class ' + c; select.appendChild(o);
+    }
+    classPicked = false;
+  }
+  if (!classPicked) select.value = String(singleClass() ?? 0);
+  $('lnone').hidden = state.roster_on !== false;
+  const c = singleClass();
+  const n = c === null ? 0 : listedIn(c).length;
+  const del = $('ldelclass');
+  del.disabled = !n;
+  del.textContent = c === null ? 'Delete a class: choose one class at the top'
+    : 'Delete ' + (c === 0 ? 'the students with no class' : 'class ' + c) + ' (' + n + ')';
+  if (waiting) {
+    const done = (state.results || []).find((r) => r.id === waiting.id);
+    if (done) {
+      const left = waiting.left.length ? ' Left out: ' + waiting.left.join('; ') : '';
+      $('lresult').textContent = done.text + left;
+      toast(done.text, !done.ok);
+      if (done.ok) { $('ltext').value = ''; $('lname').value = ''; $('lcomp').value = ''; }
+      waiting = null;
+    }
+  }
+}
+
 function render(fromTimer) {
   if (!state) return;
   const dot = $('dot');
@@ -507,6 +580,7 @@ function render(fromTimer) {
   renderPlaces();
   renderTeams(inThese);
   renderNotes(inThese);
+  renderList();
   $('count').textContent = nOn + ' on, ' + nAllowed + '/' + inThese.length + ' checked' + (nPaused ? ', ' + nPaused + ' paused' : '');
   $('msg').hidden = !state.stale && inThese.length > 0;
   $('msg').textContent = state.stale ? 'No update for ' + state.age_s + ' s. The server may be stopped.' : (inThese.length ? '' : 'No students on the roster.');
@@ -601,6 +675,13 @@ function render(fromTimer) {
         if (confirm('Clear the password for ' + p.name + '? They choose a new one at their next sign-in, and are signed out now if online.')) command({ cmd: 'reset_password', name: p.name });
       }));
       box.append(tb('Set password', 'Choose their password yourself', () => { pw = { name: p.name, value: '', visible: false }; render(); }));
+      if (!p.online || p.listed !== false) {
+        const del = tb('Delete', 'Take them off the class list', () => {
+          if (confirm('Delete ' + p.name + ' from the class list? They are signed out now if online, and can\'t join again. Their account and builds are kept.')) rosterCommand({ cmd: 'roster_remove', name: p.name });
+        });
+        del.classList.add('danger');
+        box.append(del);
+      }
       if (pw && pw.name === p.name) box.append(passwordRow());
       if (state.places) box.append(limitRow(p, 'survival'), limitRow(p, 'pvp'));
       li.appendChild(box);
@@ -614,7 +695,7 @@ function render(fromTimer) {
 }
 
 async function refresh() {
-  const r = await api('/api/state');
+  const r = await api('api/state');
   if (r.status === 401) { stop(); show('login'); return; }
   if (r.status === 200) { state = r.data; render(true); }
 }
@@ -654,7 +735,7 @@ let openName = ''; // the student whose Pause, Hub and password buttons are show
 let muteHold = 0; // after a click, keep what was chosen until the server has caught up
 $('mute').addEventListener('change', async () => {
   muteHold = Date.now() + 3000;
-  const r = await api('/api/settings', { mute: $('mute').checked });
+  const r = await api('api/settings', { mute: $('mute').checked });
   if (r.status !== 200) toast(r.data.error || 'Not saved', true); else toast($('mute').checked ? 'Sound off for everyone' : 'Sound back to each player');
 });
 $('showsel').addEventListener('change', render);
@@ -664,7 +745,7 @@ $('nquestion').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.p
 $('nopen').addEventListener('click', () => command({ cmd: 'note_open', class: classArg() }));
 $('shownotes').addEventListener('change', render);
 $('ndownload').addEventListener('click', async () => {
-  const r = await fetch('/api/notes.csv', { headers: { 'X-Dashboard': '1' }, credentials: 'same-origin' });
+  const r = await fetch('api/notes.csv', { headers: { 'X-Dashboard': '1' }, credentials: 'same-origin' });
   if (!r.ok) { toast('Could not download', true); return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(await r.blob()); a.download = 'notes.csv';
   document.body.appendChild(a); a.click(); a.remove();
@@ -681,6 +762,21 @@ $('tname').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preve
 $('tshare').addEventListener('change', () => { shareHold = Date.now() + 4000; command({ cmd: 'team_share', on: $('tshare').checked }); });
 $('showcounts').checked = localStorage.getItem('dash_counts') === '1';
 $('showcounts').addEventListener('change', () => { localStorage.setItem('dash_counts', $('showcounts').checked ? '1' : ''); render(); });
+$('lclass').addEventListener('change', () => { classPicked = true; });
+$('laddform').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!$('lname').value.trim()) return;
+  rosterCommand({ cmd: 'roster_add', class: Number($('lclass').value), name: $('lname').value, computer: $('lcomp').value });
+});
+$('limport').addEventListener('click', () => {
+  if ($('ltext').value.trim()) rosterCommand({ cmd: 'roster_import', class: Number($('lclass').value), text: $('ltext').value });
+});
+$('ldelclass').addEventListener('click', () => {
+  const c = singleClass();
+  if (c === null) return;
+  const what = c === 0 ? 'the students with no class' : 'class ' + c;
+  if (confirm('Delete ' + what + ' from the class list: ' + listedIn(c).length + ' students? They are signed out, and can\'t join again until added. Their accounts and builds are kept.')) rosterCommand({ cmd: 'roster_remove_class', class: c });
+});
 $('allowall').addEventListener('click', () => command({ cmd: 'allow_class', class: classArg() }));
 $('blockoff').addEventListener('click', () => command({ cmd: 'block_offline_class', class: classArg() }));
 $('blockall').addEventListener('click', () => {
@@ -697,15 +793,15 @@ $('sayform').addEventListener('submit', (e) => {
 });
 $('loginform').addEventListener('submit', async (e) => {
   e.preventDefault();
-  const r = await api('/api/login', { password: $('pw').value });
+  const r = await api('api/login', { password: $('pw').value });
   $('pw').value = '';
   if (r.status === 200) { $('loginmsg').textContent = ''; start(); }
   else $('loginmsg').textContent = r.data.error || 'Could not sign in.';
 });
-$('logout').addEventListener('click', async () => { await api('/api/logout', {}); stop(); show('login'); });
+$('logout').addEventListener('click', async () => { await api('api/logout', {}); stop(); show('login'); });
 
 (async () => {
-  const r = await api('/api/state');
+  const r = await api('api/state');
   if (r.status === 401) show('login'); else start();
 })();
 </script>

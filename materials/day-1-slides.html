@@ -1,12 +1,12 @@
 ---
-title: "Build Lab Day 1: Slides"
+title: "Luanti Lab Day 1: Slides"
 permalink: /day-1-slides/
 ---
 <!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Build Lab Day 1: Slides</title>
+<title>Luanti Lab Day 1: Slides</title>
 <link rel="icon" href="/assets/img/favicon.ico" sizes="32x32">
 <link rel="icon" href="/assets/img/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
@@ -303,8 +303,8 @@ const { useState, useEffect, useRef, useCallback } = React;
 const SLIDES = [
   {
     "kind": "title",
-    "kicker": "Build Lab",
-    "title": "Build Lab",
+    "kicker": "Luanti Lab",
+    "title": "Luanti Lab",
     "subtitle": "Building something together in a world we host ourselves",
     "notes": "Before this slide: the board has the server address, the port, the name rule and the spot formula. Slides are projected for students, so nothing on them is addressed to the teacher. Everything for you is in these notes. Press N to show or hide them. Add ?outline=1 to the address for a printable outline of every slide and note."
   },
@@ -883,7 +883,7 @@ function OutlineCard({ slide, heading }) {
 function Outline() {
   return (
     <div className="outline">
-      <h1>Build Lab Day 1</h1>
+      <h1>Luanti Lab Day 1</h1>
       <p className="outline-sub">Speaker notes outline. Print this before class if you'd rather have paper than toggle notes on screen.</p>
       {SLIDES.map((s, i) => (
         <OutlineCard slide={s} heading={`${i + 1}. ${s.title}`} key={i} />
@@ -961,7 +961,7 @@ function App() {
     return (
       <div className="app">
         <div className="toolbar">
-          <a className="back-link" href="/day-1/">&larr; Build Lab Day 1 run sheet</a>
+          <a className="back-link" href="/day-1/">&larr; Luanti Lab Day 1 run sheet</a>
           <div className="spacer"></div>
           <button onClick={() => setMode("deck")}>Back to slides (Esc)</button>
           <button onClick={() => window.print()}>Print</button>
@@ -986,7 +986,7 @@ function App() {
         </div>
       )}
       <div className="toolbar">
-        <a className="back-link" href="/day-1/">&larr; Build Lab Day 1 run sheet</a>
+        <a className="back-link" href="/day-1/">&larr; Luanti Lab Day 1 run sheet</a>
         <div className="spacer"></div>
         <button onClick={prev} disabled={index === 0}>&larr; Prev</button>
         <span className="counter">{index + 1} / {SLIDES.length}</span>

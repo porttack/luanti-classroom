@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Build Lab Capstone Rubric"
+title: "Luanti Lab Capstone Rubric"
 permalink: /capstone-rubric/
 ---
 

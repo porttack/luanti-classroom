@@ -114,6 +114,101 @@ return function(C)
 	end
 
 	C.roster_load = load
+
+	-- Adding and deleting for the dashboard. Both read the file first, so a change made
+	-- by hand is not lost, and save.
+
+	-- list = { { name = "MariaC", computer = 12 or nil }, ... }. A new student with no
+	-- computer number gets the lowest one nobody has, so that they get a plot.
+	C.roster_add = function(list, class)
+		load()
+		local max = core.settings:get_bool("classroom_hub", false)
+			and (tonumber(core.settings:get("classroom_max_computer")) or 36) or 999
+		local used = {}
+		for _, e in pairs(roster) do
+			if e.computer then used[e.computer] = true end
+		end
+		local out = { added = {}, updated = {}, skipped = {}, names = {} }
+		local function skip(name, why)
+			out.skipped[#out.skipped + 1] = name .. " (" .. why .. ")"
+		end
+		for _, s in ipairs(list) do
+			local name, computer = s.name, s.computer
+			local old = roster[name]
+			if computer and computer > max then
+				skip(name, "computer numbers go from 1 to " .. max)
+			elseif old and old.teacher then
+				skip(name, "a teacher")
+			elseif old and old.class ~= class then
+				skip(name, "already in " .. (old.class == 0 and "no class" or ("class " .. old.class)))
+			elseif old then
+				if computer and computer ~= old.computer then
+					old.computer = computer
+					used[computer] = true
+					out.updated[#out.updated + 1] = name
+				else
+					skip(name, "already on the list")
+				end
+			else
+				if not computer then
+					for n = 1, max do
+						if not used[n] then
+							computer = n
+							break
+						end
+					end
+				end
+				if computer then used[computer] = true end
+				roster[name] = { computer = computer, z = default_z, class = class }
+				out.added[#out.added + 1] = computer and (name .. " (computer " .. computer .. ")") or name
+				out.names[#out.names + 1] = name
+			end
+		end
+		local ok, err = true, nil
+		if #out.added + #out.updated > 0 then
+			ok, err = save()
+		end
+		if not ok then return nil, "Could not save roster.txt: " .. tostring(err) end
+		return out
+	end
+
+	-- Teachers are never removed here. An empty list would let anyone join, so when the
+	-- last student goes, the server owner stays on it as a teacher.
+	C.roster_remove = function(names)
+		load()
+		local before = io.open(path, "r")
+		local text = before and before:read("*a")
+		if before then before:close() end
+		local removed = {}
+		for _, name in ipairs(names) do
+			local e = roster[name]
+			if e and not e.teacher then
+				roster[name] = nil
+				removed[#removed + 1] = name
+			end
+		end
+		if #removed == 0 then return removed end
+		if not next(roster) then
+			local owner = core.settings:get("name") or ""
+			if owner == "" then
+				load()
+				return nil, "The last name can't be deleted: the list would be empty and anyone could join."
+			end
+			roster[owner] = { z = default_z, class = 0, teacher = true }
+		end
+		-- the list as it was, to go back to
+		local bak = text and io.open(path .. ".bak", "w")
+		if bak then
+			bak:write(text)
+			bak:close()
+		end
+		local ok, err = save()
+		if not ok then
+			load()
+			return nil, "Could not save roster.txt: " .. tostring(err)
+		end
+		return removed
+	end
 	C.roster_get = function(name)
 		return roster[name]
 	end

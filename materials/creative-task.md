@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Build Lab Creative Task: One True Thing About Me"
+title: "Luanti Lab Creative Task: One True Thing About Me"
 permalink: /creative-task/
 ---
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Eric Brown
-# hub-local.sh: run the Build Lab hub world on THIS Mac, without Docker.
+# hub-local.sh: run the Luanti Lab hub world on THIS Mac, without Docker.
 #
 #   bash hub-local.sh                 set up (the first time) and run it
 #   bash hub-local.sh reset           save a backup, wipe the world, set up again, run
@@ -83,7 +83,7 @@ if [ ! -d "$world" ]; then
   mkdir -p "$world/worldmods"
   cat > "$world/world.mt" <<'EOF'
 gameid = mineclone2
-world_name = Build Lab Hub
+world_name = Luanti Lab Hub
 backend = sqlite3
 player_backend = sqlite3
 auth_backend = sqlite3
@@ -101,11 +101,11 @@ echo "Installed the classroom mod."
 
 if [ ! -f "$dir/minetest.conf" ]; then
   cat > "$dir/minetest.conf" <<'EOF'
-# Build Lab hub world. Edit this file and restart the server to change a setting.
+# Luanti Lab hub world. Edit this file and restart the server to change a setting.
 name = teacher
 server_announce = false
 max_users = 120
-motd = Build Lab. Start at the hub and walk through a portal.
+motd = Luanti Lab. Start at the hub and walk through a portal.
 disallow_empty_password = true
 default_privs = interact
 # A 5.15 client can still join a 5.18.1 server. Strict checking would turn it away.
@@ -152,8 +152,11 @@ classroom_allowed_items = group:building_block
 EOF
 fi
 
-# 5. the roster, if there is a class list
-if [ -f "$class" ]; then
+# 5. the roster, if there is a class list. It is made again only when class.txt has changed,
+# so students added or deleted in the dashboard or with /roster stay that way.
+if [ -f "$class" ] && [ -f "$world/roster.txt" ] && ! [ "$class" -nt "$world/roster.txt" ]; then
+  echo "Keeping the roster as it is. To make it again from $class, run: touch $class"
+elif [ -f "$class" ]; then
   curl -fsSL -o "$dir/make-roster.sh" "$base/make-roster.sh"
   bash "$dir/make-roster.sh" "$class" data "$world" || echo "The roster was not made. Fix $class and run this again."
 else

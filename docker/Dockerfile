@@ -20,7 +20,7 @@ ARG LUANTI_VERSION=5.18.1
 # WebAssembly is the same on every computer, so it is built once, on the building machine.
 FROM --platform=$BUILDPLATFORM ubuntu:22.04 AS web
 ARG WASM_REPO=https://github.com/porttack/luanti-wasm.git
-ARG WASM_REF=c52acc4228fc40c36bc749b28e0aa268deb0662f
+ARG WASM_REF=127a23f5d9412b28b73b2a4841f3ec3c0ae46634
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive TZ=Etc/UTC apt-get install -y \
       wget python3 git build-essential cmake tclsh zip unzip zstd gettext ca-certificates \
@@ -41,7 +41,7 @@ RUN ./build_fsroot.sh && ./build_www.sh && rm -f www/index.html www/preview.png
 # ---- the proxy (porttack/lwproxy, a fork of paradust7/lwproxy)
 FROM rust:1.95-alpine AS proxy
 ARG PROXY_REPO=https://github.com/porttack/lwproxy.git
-ARG PROXY_REF=61e99ff54c56bbee39bb313ed32cb1f7ee6be5fe
+ARG PROXY_REF=7b2ea9f0c2a6f64a34d1f21d29def3eeb4a49181
 RUN apk add --no-cache build-base cmake perl git
 RUN git clone -q "$PROXY_REPO" /p && git -C /p checkout -q "$PROXY_REF"
 WORKDIR /p

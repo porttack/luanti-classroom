@@ -22,7 +22,51 @@ function className(c) {
   return null;
 }
 
-// Returns { id-less command object } or { error }.
+const MAX_IMPORT = 200;
+// The game allows these characters in a name, and no more than 20 of them.
+const plain = (s) => s.normalize('NFD').replace(/[^A-Za-z0-9_-]/g, '');
+
+// The name a student signs in with, from the words of their name, the way make-roster.sh
+// does it: first name and the last name's initial, so "Eric Brown" is EricB.
+function gameName(words) {
+  const first = plain(words[0]);
+  const last = plain(words[words.length - 1]);
+  if (words.length === 1) return first;
+  if (!first || !last) return '';
+  return first[0].toUpperCase() + first.slice(1).toLowerCase() + last[0].toUpperCase();
+}
+
+// A single word is taken as the name itself if it has a capital inside, as "EricB" does.
+// Without one it is more likely a first name on its own, or a heading.
+const isGameName = (word) => /^.+[A-Z]/.test(plain(word));
+
+// A pasted class list, one student a line: "Eric Brown 7" or "EricB 7" (the computer number
+// may be left out).
+export function parseClassList(text) {
+  const students = [];
+  const skipped = [];
+  const seen = new Set();
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.replace(/#.*$/, '').trim();
+    if (!line) continue;
+    const words = line.split(/\s+/);
+    const computer = /^\d{1,3}$/.test(words[words.length - 1]) ? Number(words.pop()) : undefined;
+    const enough = words.length >= 2 || (words.length === 1 && isGameName(words[0]));
+    const name = enough && !line.includes(',') ? gameName(words) : '';
+    if (line.includes(',')) skipped.push(`${line} (write the first name first, with no comma)`);
+    else if (!enough) skipped.push(`${line} (needs a last name or initial)`);
+    else if (!name || name.length > 20 || computer === 0) skipped.push(`${line} (can't make a name from this)`);
+    else if (seen.has(name)) skipped.push(`${line} (someone above is already ${name})`);
+    else {
+      seen.add(name);
+      students.push(computer === undefined ? { name } : { name, computer });
+    }
+  }
+  return { students, skipped };
+}
+
+// Returns { id-less command object } or { error }. A pasted class list may also give back
+// the lines it left out, in "skipped".
 export function checkCommand(body) {
   if (!body || typeof body !== 'object') return { error: 'not a command' };
   switch (body.cmd) {
@@ -35,6 +79,36 @@ export function checkCommand(body) {
     case 'reset_password':
       if (typeof body.name !== 'string' || !NAME.test(body.name)) return { error: 'bad name' };
       return { cmd: { cmd: body.cmd, name: body.name } };
+    case 'roster_remove':
+      if (typeof body.name !== 'string' || !NAME.test(body.name)) return { error: 'bad name' };
+      return { cmd: { cmd: body.cmd, name: body.name } };
+    case 'roster_remove_class':
+      if (!isClass(body.class)) return { error: 'pick one class' };
+      return { cmd: { cmd: body.cmd, class: body.class } };
+    // One student typed in. Two or more words make a name as in a class list; one word is
+    // taken as the name itself.
+    case 'roster_add': {
+      if (!isClass(body.class)) return { error: 'pick one class' };
+      if (typeof body.name !== 'string') return { error: 'no name' };
+      const words = body.name.trim().split(/\s+/).filter(Boolean);
+      const name = words.length && !body.name.includes(',') ? gameName(words) : '';
+      if (!name || !NAME.test(name)) return { error: 'Type a first and last name, or the exact name (20 characters at most)' };
+      const student = { name };
+      if (body.computer !== undefined && body.computer !== null && body.computer !== '') {
+        const n = Number(body.computer);
+        if (!Number.isInteger(n) || n < 1 || n > 999) return { error: 'bad computer number' };
+        student.computer = n;
+      }
+      return { cmd: { cmd: 'roster_add', class: body.class, students: [student] } };
+    }
+    case 'roster_import': {
+      if (!isClass(body.class)) return { error: 'pick one class' };
+      if (typeof body.text !== 'string') return { error: 'no list' };
+      const { students, skipped } = parseClassList(body.text);
+      if (!students.length) return { error: skipped.length ? 'No names in that list: ' + skipped[0] : 'The list is empty' };
+      if (students.length > MAX_IMPORT) return { error: `Add ${MAX_IMPORT} students at most at a time` };
+      return { cmd: { cmd: 'roster_add', class: body.class, students }, skipped };
+    }
     // Take the teacher who is signed in (the server adds `who`) to a student's plot.
     case 'visit': {
       if (typeof body.name !== 'string' || !NAME.test(body.name)) return { error: 'bad name' };

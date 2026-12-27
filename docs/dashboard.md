@@ -1,6 +1,6 @@
 ---
 layout: page
-title: "Build Lab: Teacher dashboard"
+title: "Luanti Lab: Teacher dashboard"
 permalink: /dashboard/
 ---
 
@@ -32,6 +32,7 @@ A narrow page for the teacher: who is online, which class and area they are in, 
 - **Survival and PvP, for one student.** In the ... menu on each line, set each of the two to **Play**, **Look only** or **Banned**. Banned keeps them out, and sends them to the hub if they are inside. Look only lets them in to walk around, but they can't dig, build, fight, use items, open chests, craft or pick things up there, and nothing can hurt them. (It takes away the `interact` privilege while they are in that place and gives it back when they leave.) A line under their name says which limit they have. Both work for students who are not online, and both are saved with the world.
 - **Block counts.** Tick it to see how many blocks each student has placed in creative and in the ocean, to check a build assignment before letting them into survival or PvP. It counts blocks placed by hand that are still there, so placing and digging the same block adds nothing. The sea floor doesn't count, and neither does anything built before this was added. A block placed in a classmate's plot counts for the one who placed it.
 - **Notes.** Students can write observations in the game. Open **Notes**, type a question and press **Ask**: students are told about it and answer by typing `/notes`, or you press **Open on their screens** and the notebook appears for everyone online in the chosen classes. Each student has one answer per question and can change it. **Show answers under names** reads them in the pane, and **Download all** saves every note as a spreadsheet file. With no question set, `/notes` is a free page. The notes are kept in `<world>/dashboard/notes.json`; they are students' schoolwork, so treat that file and the download as student records.
+- **Class list.** Below the students. Add one student (a first and last name, so "Eric Brown" signs in as EricB) or paste a whole class, one a line, written either way: "Eric Brown 7" or "EricB 7". A student with no computer number gets a free one, which gives them a plot. **Delete** is in the ... menu on each student's line, and a button deletes a whole class after you choose it at the top. Deleting takes names off the list and signs those students out; their accounts and builds are kept. If there is no list, anyone can join; once it has a name, only listed students can, and deleting the last one leaves the list closed with just you on it.
 - A box to send a line of chat to everyone. (Removing a student is Block.)
 
 Teachers (anyone with the `server` privilege) are never blocked, paused, sent or kicked.
@@ -40,7 +41,7 @@ Teachers (anyone with the `server` privilege) are never blocked, paused, sent or
 
 A Luanti mod cannot open a port. The `classroom` mod (`dashboard.lua`) writes `<world>/dashboard/state.json` every two seconds and reads commands from `<world>/dashboard/commands.jsonl`. The dashboard program (`tools/dashboard/server.mjs`) serves the page, checks the teacher password, and passes commands along. It never touches the game connection, so the browser proxy is not involved.
 
-The mod accepts only a fixed list of commands: allow and block (one student, or the chosen classes, or only those not online), pause and resume (one student or a class), hub, kick and say, clearing or setting a password, visiting a plot, teams, team names and roles, the flag game, the notes question, opening and closing a place, and one student's limit in survival or PvP. The allow and block choices are saved in `<world>/dashboard/allowed.json`. A student with no saved choice gets `classroom_default_allowed` (true unless you set it to false in `minetest.conf`).
+The mod accepts only a fixed list of commands: allow and block (one student, or the chosen classes, or only those not online), pause and resume (one student or a class), hub, kick and say, clearing or setting a password, adding students to the class list and deleting them, visiting a plot, teams, team names and roles, the flag game, the notes question, opening and closing a place, and one student's limit in survival or PvP. The allow and block choices are saved in `<world>/dashboard/allowed.json`. A student with no saved choice gets `classroom_default_allowed` (true unless you set it to false in `minetest.conf`).
 
 The program has to run on the same computer as the server, since it reads the world folder.
 
@@ -67,7 +68,7 @@ Two options connect the dashboard to the browser game page (`luanti-wasm`'s `cla
 
 - **Names at sign-in.** On the web sign-in page, capitals, spaces and periods in a name don't matter: `maria c` signs in as `MariaC`, spelled the way `roster.txt` has it. The page asks the dashboard for that spelling, so the dashboard has to be running and reachable from the student's browser. Without it, spaces and periods are still removed, and a student who gets the capitals wrong is told the right spelling and finds it filled in. If two names on the roster differ only in capitals, nothing is guessed.
 
-Five wrong passwords in a minute lock that address out for a minute, and a sign-in lasts twelve hours.
+A teacher's game password signs in there too, so you don't have to remember a second one. Five wrong passwords in a minute lock that address out for a minute, and a sign-in lasts twelve hours.
 
 ## What is stored
 

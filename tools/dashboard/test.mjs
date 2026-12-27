@@ -2,8 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
-import { passwordMatches } from './gameauth.mjs';
-import { checkCommand } from './commands.mjs';
+import { passwordMatches, isTeacher, teacherWithPassword, checkTeacherLogin } from './gameauth.mjs';
+import { checkCommand, parseClassList } from './commands.mjs';
 import { hashPassword, checkPassword, Sessions, FailureLimit } from './auth.mjs';
 
 test('commands: good ones pass, with only the fields they need', () => {
@@ -255,4 +255,72 @@ test('setting a password: checked, and scrambled the way the game keeps it', () 
   assert.match(entry, /^#1#[A-Za-z0-9+/]+#[A-Za-z0-9+/]+$/);
   assert.ok(passwordMatches('Sy001', 'bluefrog', entry));
   assert.ok(!passwordMatches('Sy001', 'bluefrot', entry));
+});
+
+test('class list: names as make-roster.sh makes them, and what is left out', () => {
+  const { students, skipped } = parseClassList('Eric Brown 7\n# a note\n\nmaria cruz\r\nJos\u00e9 de la O\u2019Hara 12\nPrince\nBrown, Eric\nMaria Chen 3\n');
+  assert.deepEqual(students, [{ name: 'EricB', computer: 7 }, { name: 'MariaC' }, { name: 'JoseO', computer: 12 }]);
+  assert.equal(skipped.length, 3);
+  assert.match(skipped[0], /last name/);
+  assert.match(skipped[1], /comma/);
+  assert.match(skipped[2], /already MariaC/);
+});
+
+test('class list commands', () => {
+  assert.deepEqual(checkCommand({ cmd: 'roster_add', class: 2, name: ' Eric  Brown ', computer: '7' }).cmd, { cmd: 'roster_add', class: 2, students: [{ name: 'EricB', computer: 7 }] });
+  assert.deepEqual(checkCommand({ cmd: 'roster_add', class: 0, name: 'MariaCr', computer: '' }).cmd, { cmd: 'roster_add', class: 0, students: [{ name: 'MariaCr' }] });
+  const r = checkCommand({ cmd: 'roster_import', class: 1, text: 'Ann Lee\nCher' });
+  assert.deepEqual(r.cmd, { cmd: 'roster_add', class: 1, students: [{ name: 'AnnL' }] });
+  assert.equal(r.skipped.length, 1);
+  assert.deepEqual(checkCommand({ cmd: 'roster_remove', name: 'EricB', junk: 1 }).cmd, { cmd: 'roster_remove', name: 'EricB' });
+  assert.deepEqual(checkCommand({ cmd: 'roster_remove_class', class: 3 }).cmd, { cmd: 'roster_remove_class', class: 3 });
+  for (const bad of [
+    { cmd: 'roster_add', class: 'all', name: 'A B' }, { cmd: 'roster_add', class: 1, name: '' }, { cmd: 'roster_add', class: 1, name: '../x /' },
+    { cmd: 'roster_add', class: 1, name: 'Brown, Eric' }, { cmd: 'roster_add', class: 1, name: 'A B', computer: 0 },
+    { cmd: 'roster_import', class: 1, text: '' }, { cmd: 'roster_import', class: 1, text: 'Cher' }, { cmd: 'roster_remove' },
+    { cmd: 'roster_remove_class', class: 'all' }, { cmd: 'roster_remove_class', class: [1] },
+  ]) assert.ok(checkCommand(bad).error, JSON.stringify(bad));
+});
+
+test('demo: add students to the list, delete one, delete a class', () => {
+  const sim = createSim({ random: seeded(5), t0: 1000 });
+  const listed = () => [...sim.state().players, ...sim.state().not_online];
+  const before = listed().length;
+  const r = sim.handle('/api/command', { cmd: 'roster_import', class: 2, text: 'Ann Lee 9\nBo Park' });
+  assert.equal(r.status, 200);
+  assert.ok(sim.state().results.some((x) => x.id === r.data.id && x.ok));
+  assert.equal(listed().length, before + 2);
+  sim.handle('/api/command', { cmd: 'roster_remove', name: 'AnnL' });
+  assert.equal(listed().length, before + 1);
+  sim.handle('/api/command', { cmd: 'roster_remove_class', class: 2 });
+  assert.ok(listed().every((s) => s.class !== 2));
+});
+
+test('the server owner signs in with their game password, once they have an account', async () => {
+  const { DatabaseSync } = await import('node:sqlite');
+  const world = fs.mkdtempSync(path.join(os.tmpdir(), 'dash-world-'));
+  assert.ok(!isTeacher(world, 'teacher', 'teacher'), 'no account file yet');
+  const db = new DatabaseSync(path.join(world, 'auth.sqlite'));
+  db.exec('CREATE TABLE auth (id INTEGER PRIMARY KEY, name TEXT, password TEXT); CREATE TABLE user_privileges (id INTEGER, privilege TEXT)');
+  const add = db.prepare('INSERT INTO auth (name, password) VALUES (?, ?)');
+  add.run('teacher', passwordEntry('teacher', 'our secret'));
+  add.run('EricB', passwordEntry('EricB', 'student pw'));
+  db.close();
+  assert.ok(isTeacher(world, 'teacher', 'teacher'));
+  assert.ok(!isTeacher(world, 'teacher'), 'without an owner, only the roster and privileges count');
+  assert.ok(!isTeacher(world, 'EricB', 'teacher'));
+  assert.equal(teacherWithPassword(world, 'our secret', 'teacher'), 'teacher');
+  assert.equal(teacherWithPassword(world, 'student pw', 'teacher'), null);
+  assert.equal(teacherWithPassword(world, '', 'teacher'), null);
+  assert.ok(checkTeacherLogin(world, 'teacher', 'our secret', 'teacher'));
+  assert.ok(!checkTeacherLogin(world, 'EricB', 'student pw', 'teacher'));
+  fs.rmSync(world, { recursive: true, force: true });
+});
+
+test('class list: a name already in its game form is taken as it is', () => {
+  const { students, skipped } = parseClassList('EricB 7\nMariaCr\nAnn Lee\nAnnL 4\nprince 2\nPrince');
+  assert.deepEqual(students, [{ name: 'EricB', computer: 7 }, { name: 'MariaCr' }, { name: 'AnnL' }]);
+  assert.equal(skipped.length, 3);
+  assert.match(skipped[0], /already AnnL/);
+  assert.match(skipped[1], /last name/);
 });

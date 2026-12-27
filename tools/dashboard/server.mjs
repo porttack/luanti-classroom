@@ -20,6 +20,11 @@
 //                    https://127.0.0.1:30000 (the origin only). Lets that page ask "is the teacher
 //                    signed in?" and frame this one. Without it, nothing may frame the dashboard.
 //                    It also lets a teacher's game sign-in open a dashboard session (see gameauth.mjs).
+//   --under PATH     a web server on this computer passes requests for PATH here (the Docker
+//                    image: /dashboard/ on the game page's own address). Plain HTTP, and the
+//                    caller's address is taken from X-Forwarded-For, so keep --host 127.0.0.1.
+//   --owner NAME     the server owner (the game's `name` setting). Their game password, or any
+//                    teacher's, signs in to the dashboard. With it, --set-password is optional.
 //   --publish DIR    write DIR/classroom-state.json every few seconds: the teacher's switches that
 //                    the game page obeys (sound off for everyone). Point it at the folder the proxy
 //                    serves the game page from.
@@ -35,7 +40,7 @@ import { fileURLToPath } from 'node:url';
 import { checkCommand } from './commands.mjs';
 import { notesCsv } from './notes.mjs';
 import { hashPassword, checkPassword, Sessions, FailureLimit } from './auth.mjs';
-import { isTeacher, checkTeacherLogin, rosterName, passwordEntry } from './gameauth.mjs';
+import { isTeacher, checkTeacherLogin, teacherAccounts, teacherWithPassword, rosterName, passwordEntry } from './gameauth.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -67,6 +72,8 @@ function gameOrigin(req) {
   const m = /^(\[[0-9a-fA-F:]+\]|[A-Za-z0-9.-]+)(:\d+)?$/.exec(req.headers.host || '');
   return m ? `https://${m[1].toLowerCase()}${pagePort === '443' ? '' : ':' + pagePort}` : '';
 }
+const under = arg('under', '');
+const owner = arg('owner', '');
 const publishDir = arg('publish') ? path.resolve(arg('publish').replace(/^~/, home)) : '';
 const settingsFile = path.join(path.dirname(configFile), 'luanti-dashboard-settings.json');
 // The teacher's switches. Kept across restarts.
@@ -118,7 +125,7 @@ if (flag('set-password')) {
 }
 
 const config = readConfig();
-if (!config.password) {
+if (!config.password && !flag('owner')) {
   console.error('No teacher password yet. Run:  node server.mjs --set-password');
   process.exit(1);
 }
@@ -127,6 +134,11 @@ const sessions = new Sessions();
 const failures = new FailureLimit();
 const secure = !!(certFile && keyFile);
 const COOKIE = 'dash';
+const cookiePath = under || '/';
+// Who is asking, for counting wrong passwords. Behind the proxy, it says.
+const caller = (req) => (under && req.headers['x-forwarded-for']) || req.socket.remoteAddress || '';
+const sessionCookie = (req, token) => `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=${cookiePath}; Max-Age=43200`
+  + (secure || (under && req.headers['x-forwarded-proto'] === 'https') ? '; Secure' : '');
 
 function cookieToken(req) {
   const m = /(?:^|;\s*)dash=([0-9a-f]+)/.exec(req.headers.cookie || '');
@@ -176,7 +188,10 @@ function fromThisPage(req) {
 
 const page = fs.readFileSync(path.join(here, 'public/index.html'));
 
-const fromGamePage = (req) => !!gameOrigin(req) && req.headers.origin === gameOrigin(req);
+// Under the game page's own address, its requests are same-origin, and a browser leaves the
+// Origin off those that only read. It says so in Sec-Fetch-Site instead.
+const fromGamePage = (req) => !!gameOrigin(req) && (req.headers.origin === gameOrigin(req)
+  || (!!under && !req.headers.origin && req.headers['sec-fetch-site'] === 'same-origin'));
 
 // The game page asks whether this browser is signed in, with its cookie. Only that page
 // is let read the answer.
@@ -194,7 +209,7 @@ async function handle(req, res) {
   if (req.method === 'GET' && url.pathname === '/api/game-teacher') {
     if (!fromGamePage(req)) return send(res, 403, { error: 'no' });
     const name = url.searchParams.get('name') || '';
-    return send(res, 200, { teacher: NAME_OK.test(name) && isTeacher(worldDir, name) }, 'application/json', corsFor(req));
+    return send(res, 200, { teacher: NAME_OK.test(name) && isTeacher(worldDir, name, owner) }, 'application/json', corsFor(req));
   }
   // What a typed name is on the roster. It answers only for a name that already matches, so it
   // says nothing the game's own "not on the class list" refusal does not.
@@ -205,15 +220,14 @@ async function handle(req, res) {
   }
   if (req.method === 'POST' && url.pathname === '/api/game-login') {
     if (!fromGamePage(req)) return send(res, 403, { error: 'no' });
-    const who = req.socket.remoteAddress || '';
+    const who = caller(req);
     if (failures.blocked(who)) return send(res, 429, { error: 'Too many tries. Wait a minute.' }, 'application/json', corsFor(req));
     let body;
     try { body = await readBody(req); } catch { return send(res, 400, { error: 'bad request' }, 'application/json', corsFor(req)); }
     if (typeof body.name === 'string' && typeof body.password === 'string' && NAME_OK.test(body.name)
-        && checkTeacherLogin(worldDir, body.name, body.password)) {
+        && checkTeacherLogin(worldDir, body.name, body.password, owner)) {
       const token = sessions.open(body.name);
-      const attrs = `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200` + (secure ? '; Secure' : '');
-      return send(res, 200, { ok: true }, 'application/json', { ...corsFor(req), 'Set-Cookie': attrs });
+      return send(res, 200, { ok: true }, 'application/json', { ...corsFor(req), 'Set-Cookie': sessionCookie(req, token) });
     }
     failures.fail(who);
     return send(res, 401, { error: 'no' }, 'application/json', corsFor(req));
@@ -228,21 +242,27 @@ async function handle(req, res) {
   }
   if (req.method === 'POST' && url.pathname === '/api/login') {
     if (!fromThisPage(req)) return send(res, 403, { error: 'no' });
-    const who = req.socket.remoteAddress || '';
+    const who = caller(req);
     if (failures.blocked(who)) return send(res, 429, { error: 'Too many tries. Wait a minute.' });
     let body;
     try { body = await readBody(req); } catch { return send(res, 400, { error: 'bad request' }); }
-    if (typeof body.password === 'string' && checkPassword(body.password, config.password)) {
-      const token = sessions.open();
-      const attrs = `${COOKIE}=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200` + (secure ? '; Secure' : '');
-      return send(res, 200, { ok: true }, 'application/json', { 'Set-Cookie': attrs });
+    const typed = typeof body.password === 'string' ? body.password : '';
+    // the dashboard's own password, or else a teacher's game password
+    const own = !!config.password && checkPassword(typed, config.password);
+    const teacher = own ? null : teacherWithPassword(worldDir, typed, owner);
+    if (own || teacher) {
+      const token = sessions.open(teacher || undefined);
+      return send(res, 200, { ok: true }, 'application/json', { 'Set-Cookie': sessionCookie(req, token) });
+    }
+    if (!config.password && !teacherAccounts(worldDir, owner).length) {
+      return send(res, 401, { error: 'Sign in to the game as teacher first, to choose your password.' });
     }
     failures.fail(who);
     return send(res, 401, { error: 'That password is not right.' });
   }
   if (req.method === 'POST' && url.pathname === '/api/logout') {
     sessions.close(cookieToken(req));
-    return send(res, 200, { ok: true }, 'application/json', { 'Set-Cookie': `${COOKIE}=; Max-Age=0; Path=/` });
+    return send(res, 200, { ok: true }, 'application/json', { 'Set-Cookie': `${COOKIE}=; Max-Age=0; Path=${cookiePath}` });
   }
   if (!signedIn(req)) {
     if (url.pathname.startsWith('/api/')) return send(res, 401, { error: 'sign in' });
@@ -277,7 +297,8 @@ async function handle(req, res) {
   if (req.method === 'POST' && url.pathname === '/api/command') {
     if (!fromThisPage(req)) return send(res, 403, { error: 'no' });
     let body;
-    try { body = await readBody(req); } catch { return send(res, 400, { error: 'bad request' }); }
+    // a pasted class list is longer than any other request
+    try { body = await readBody(req, 16384); } catch { return send(res, 400, { error: 'bad request' }); }
     const checked = checkCommand(body);
     if (checked.error) return send(res, 400, { error: checked.error });
     // Going to a plot moves the teacher's own character, so the session must come from the game.
@@ -292,7 +313,7 @@ async function handle(req, res) {
     const id = crypto.randomBytes(6).toString('hex');
     fs.mkdirSync(path.dirname(commandsFile), { recursive: true });
     fs.appendFileSync(commandsFile, JSON.stringify({ id, ...checked.cmd }) + '\n');
-    return send(res, 200, { id });
+    return send(res, 200, { id, ...(checked.skipped?.length ? { skipped: checked.skipped } : {}) });
   }
   return send(res, 404, 'Not found', 'text/plain');
 }
