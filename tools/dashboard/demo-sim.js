@@ -19,7 +19,7 @@
   ];
   // Invented. Never use a real student's name here: this file is public.
   const ROSTER = [
-    ['Biscuit', 1, 1], ['Pickle', 1, 2], ['Waffles', 1, 3], ['Noodle', 2, 1], ['Muffin', 2, 2],
+    ['Sprocket', 1, 1], ['Gizmo', 1, 2], ['Widget', 1, 3], ['Servo', 2, 1], ['Bolt', 2, 2],
   ];
 
   function createSim(opts) {
@@ -28,7 +28,7 @@
     let now = opts.t0 || Math.floor(Date.now() / 1000);
     const students = ROSTER.map(([name, cls, computer], i) => ({
       name, class: cls, computer,
-      online: i !== 4, wait: i === 4 ? 8 : 0, // Muffin arrives a little after the page opens
+      online: i !== 4, wait: i === 4 ? 8 : 0, // Bolt arrives a little after the page opens
       allowed: true, paused: false, team: 0,
       area: i === 1 ? 'creative' : 'hub',
       ping: 35 + Math.floor(rnd() * 40), spike: 0, afk: false, idle: 0,

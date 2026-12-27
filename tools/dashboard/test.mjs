@@ -105,15 +105,15 @@ test('demo: the page files are up to date with the real page and the simulation'
 test('demo: students move, pause, take teams, and play a flag game', () => {
   const sim = createSim({ random: seeded(7), t0: 1000 });
   const names = (s) => s.players.map((p) => p.name);
-  assert.deepEqual(names(sim.state()).sort(), ['Biscuit', 'Noodle', 'Pickle', 'Waffles']);
+  assert.deepEqual(names(sim.state()).sort(), ['Gizmo', 'Servo', 'Sprocket', 'Widget']);
   for (let i = 0; i < 10; i++) sim.tick(2);
-  assert.ok(names(sim.state()).includes('Muffin'), 'Muffin arrives');
-  assert.equal(sim.handle('/api/command', { cmd: 'pause', name: 'Biscuit' }).status, 200);
-  assert.equal(sim.state().players.find((p) => p.name === 'Biscuit').paused, true);
-  const area = sim.state().players.find((p) => p.name === 'Biscuit').area;
+  assert.ok(names(sim.state()).includes('Bolt'), 'Bolt arrives');
+  assert.equal(sim.handle('/api/command', { cmd: 'pause', name: 'Sprocket' }).status, 200);
+  assert.equal(sim.state().players.find((p) => p.name === 'Sprocket').paused, true);
+  const area = sim.state().players.find((p) => p.name === 'Sprocket').area;
   for (let i = 0; i < 200; i++) sim.tick(2);
-  assert.equal(sim.state().players.find((p) => p.name === 'Biscuit').area, area, 'a paused student stays put');
-  sim.handle('/api/command', { cmd: 'resume', name: 'Biscuit' });
+  assert.equal(sim.state().players.find((p) => p.name === 'Sprocket').area, area, 'a paused student stays put');
+  sim.handle('/api/command', { cmd: 'resume', name: 'Sprocket' });
   sim.handle('/api/command', { cmd: 'team_split', class: 1, count: 2 });
   const teamed = sim.state().players.filter((p) => p.class === 1 && p.team > 0);
   assert.equal(teamed.length, sim.state().players.filter((p) => p.class === 1).length);
@@ -123,7 +123,7 @@ test('demo: students move, pause, take teams, and play a flag game', () => {
   for (let i = 0; i < 600 && sim.state().ctf.length; i++) sim.tick(2);
   assert.equal(sim.state().ctf.length, 0, 'the game ends at the goal');
   assert.ok(sim.state().results.some((r) => /wins/.test(r.text)));
-  assert.equal(sim.handle('/api/command', { cmd: 'visit', name: 'Biscuit', place: 'plot' }).status, 400);
+  assert.equal(sim.handle('/api/command', { cmd: 'visit', name: 'Sprocket', place: 'plot' }).status, 400);
 });
 
 test('demo: starting a flag game with nobody on a team says so', () => {
@@ -135,20 +135,20 @@ test('demo: starting a flag game with nobody on a team says so', () => {
 
 test('demo: blocking removes a student, and the checkbox brings them back', () => {
   const sim = createSim({ random: seeded(5), t0: 1000 });
-  sim.handle('/api/command', { cmd: 'block', name: 'Pickle' });
-  assert.ok(!sim.state().players.some((p) => p.name === 'Pickle'));
-  assert.equal(sim.state().not_online.find((p) => p.name === 'Pickle').allowed, false);
-  sim.handle('/api/command', { cmd: 'allow', name: 'Pickle' });
+  sim.handle('/api/command', { cmd: 'block', name: 'Gizmo' });
+  assert.ok(!sim.state().players.some((p) => p.name === 'Gizmo'));
+  assert.equal(sim.state().not_online.find((p) => p.name === 'Gizmo').allowed, false);
+  sim.handle('/api/command', { cmd: 'allow', name: 'Gizmo' });
   for (let i = 0; i < 6; i++) sim.tick(2);
-  assert.ok(sim.state().players.some((p) => p.name === 'Pickle'));
+  assert.ok(sim.state().players.some((p) => p.name === 'Gizmo'));
 });
 
 test('demo: a page with a world beside the pane hears the commands', () => {
   const sim = createSim({ random: seeded(5), t0: 1000 });
   const heard = [];
   sim.connect((b) => heard.push(b.cmd));
-  assert.equal(sim.handle('/api/command', { cmd: 'visit', name: 'Biscuit', place: 'plot' }).status, 200);
+  assert.equal(sim.handle('/api/command', { cmd: 'visit', name: 'Sprocket', place: 'plot' }).status, 200);
   assert.equal(sim.handle('/api/command', { cmd: 'visit', name: 'Nobody', place: 'plot' }).status, 400);
-  sim.handle('/api/command', { cmd: 'hub', name: 'Pickle' });
+  sim.handle('/api/command', { cmd: 'hub', name: 'Gizmo' });
   assert.deepEqual(heard, ['visit', 'visit', 'hub']);
 });

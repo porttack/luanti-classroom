@@ -10,7 +10,7 @@ The pane is the real dashboard page (tools/dashboard/public/index.html) with its
 Not tested: in a browser (Eric looks first), on a phone, in a school-filtered browser.
 Not simulated: going to a student's plot (the page says so), the sound switch (the box changes, nothing plays), messages (sent, nothing shown). -->
 
-This is the teacher dashboard with pretend students. Nothing here is connected to a game. Biscuit, Pickle, Waffles, Noodle and Muffin wander between places, go idle and lag, and answer the buttons.
+This is the teacher dashboard with pretend students. Nothing here is connected to a game. Sprocket, Gizmo, Widget, Servo and Bolt wander between places, go idle and lag, and answer the buttons.
 
 <div class="demo-pane" markdown="0">
   <iframe src="{{ '/assets/demo/pane.html' | relative_url }}" title="Teacher dashboard demo" loading="lazy"></iframe>
