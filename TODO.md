@@ -7,8 +7,11 @@ This repo is public. No student names, credentials or anything about colleagues 
 
 ## Plans to write
 
-- [ ] **Packaging.** A macOS install dmg, a Homebrew recipe and a Docker image based on
-  Ubuntu 26 LTS. Eventually pull requests upstream (from the `classroom` branches of the
+- [ ] **Docker.** The game server image is in `docker/`, on the official Alpine image
+  (a terrain benchmark on 2026-12-26 found Ubuntu 26.04 about 7% faster, which did not
+  seem worth the size). Still to do: join it with a real client, try it on a Linux
+  server, add the dashboard, publish the image to a registry, browser play.
+- [ ] **Packaging.** A macOS install dmg and a Homebrew recipe. Eventually pull requests upstream (from the `classroom` branches of the
   `luanti-wasm` and `lwproxy` forks). Decide first what goes in the package, and check the
   licences of everything it redistributes.
 - [ ] **Caching the playable demo.** It already keeps the engine and game in the browser

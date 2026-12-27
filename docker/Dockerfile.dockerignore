@@ -1,0 +1,8 @@
+# Nothing goes to the build except what is listed here. The repo can hold private
+# files (attic/, a data folder with a roster), and those must never reach an image.
+*
+!mod/classroom
+!mod/hub-local.sh
+!mod/make-roster.sh
+!docker/entrypoint.sh
+!docker/make-roster

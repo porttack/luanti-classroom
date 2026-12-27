@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Eric Brown
+# The hub world. Run from this folder:  docker compose up -d --build
+services:
+  hub:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      args:
+        # MUSIC=1 keeps the background music and jukebox discs
+        - MUSIC=${MUSIC:-0}
+    image: luanti-classroom
+    ports:
+      - "${PORT:-30000}:30000/udp"
+    volumes:
+      # the world, settings, roster and log. It holds student names: keep it private.
+      - ${DATA_DIR:-./data}:/var/lib/minetest
+    environment:
+      - TZ=${TZ:-America/Los_Angeles}
+    restart: unless-stopped
+    # time to save the world before the container is stopped
+    stop_grace_period: 1m

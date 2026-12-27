@@ -1,0 +1,6 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Eric Brown
+# make-roster [class.txt]: build the roster from a class list in the data folder.
+# CLASSNUM and ADD work as they do in make-roster.sh.
+cd /var/lib/minetest && exec sh /usr/local/share/classroom/make-roster.sh "${1:-class.txt}" . world

@@ -23,5 +23,6 @@ exclude:
   - Gemfile
   - Gemfile.lock
   - attic
+  - docker
   - notes
   - vendor

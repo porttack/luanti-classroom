@@ -8,3 +8,6 @@ vendor/
 attic/
 # Handoff notes that name colleagues and quote a drafted email. Never commit. (notes/ itself is public and excluded from the site.)
 notes/BuildLabProjectHandoff26-12-21.md
+
+# The Docker server's world, settings and class list. It holds student names.
+docker/data/
