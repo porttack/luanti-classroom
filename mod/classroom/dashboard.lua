@@ -214,7 +214,8 @@ return function(C)
 			},
 			max_class = C.max_class,
 			default_allowed = default_allowed,
-			team_defs = C.TEAMS,
+			team_defs = C.team_list(),
+			team_share = C.team_share(),
 			places = C.hub_mode and C.places_status() or nil,
 			ctf = C.ctf_status(),
 			players = players,
@@ -468,7 +469,18 @@ return function(C)
 			if type(t) ~= "number" or t % 1 ~= 0 or t < 0 or t > #C.TEAMS then return false, "bad team" end
 			C.set_team(name, t)
 			C.teams_save()
-			return true, name .. (t == 0 and " has no team" or (" is on the " .. C.TEAMS[t].name .. " team"))
+			return true, name .. (t == 0 and " has no team" or (" is on the " .. C.team_name(t) .. " team"))
+		end,
+		team_name = function(cmd)
+			local t = cmd.team
+			if type(t) ~= "number" or not C.TEAMS[t] or type(cmd.name) ~= "string" then return false, "bad request" end
+			C.set_team_name(t, cmd.name)
+			return true, C.TEAMS[t].name .. " team is now called " .. C.team_name(t)
+		end,
+		team_share = function(cmd)
+			if type(cmd.on) ~= "boolean" then return false, "bad request" end
+			C.set_team_share(cmd.on)
+			return true, cmd.on and "Teammates share plots" or "Plots are each student's own"
 		end,
 		team_split = function(cmd)
 			local class = class_arg(cmd.class)

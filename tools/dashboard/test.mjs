@@ -25,7 +25,7 @@ test('commands: good ones pass, with only the fields they need', () => {
 
 test('commands: bad ones are refused', () => {
   for (const bad of [
-    null, 'x', {}, { cmd: 'rm' }, { cmd: 'kick' }, { cmd: 'team_set', name: 'x', team: 7 }, { cmd: 'team_set', name: 'x', team: 1.5 }, { cmd: 'team_split', class: 1, count: 1 }, { cmd: 'team_split', class: 1, count: 7 }, { cmd: 'ctf_start', class: 'all' }, { cmd: 'ctf_start', class: [1] }, { cmd: 'ctf_start', class: 1, goal: 0 }, { cmd: 'ctf_stop' }, { cmd: 'visit', name: 'x', place: 'moon' }, { cmd: 'visit', name: '../x', place: 'plot' }, { cmd: 'reset_password' }, { cmd: 'reset_password', name: '../x' }, { cmd: 'kick', name: 'a b' }, { cmd: 'kick', name: '../x' },
+    null, 'x', {}, { cmd: 'rm' }, { cmd: 'kick' }, { cmd: 'team_set', name: 'x', team: 11 }, { cmd: 'team_set', name: 'x', team: 1.5 }, { cmd: 'team_split', class: 1, count: 1 }, { cmd: 'team_split', class: 1, count: 11 }, { cmd: 'ctf_start', class: 'all' }, { cmd: 'ctf_start', class: [1] }, { cmd: 'ctf_start', class: 1, goal: 0 }, { cmd: 'ctf_stop' }, { cmd: 'visit', name: 'x', place: 'moon' }, { cmd: 'visit', name: '../x', place: 'plot' }, { cmd: 'reset_password' }, { cmd: 'reset_password', name: '../x' }, { cmd: 'kick', name: 'a b' }, { cmd: 'kick', name: '../x' },
     { cmd: 'pause', name: 'x'.repeat(21) }, { cmd: 'pause_class', class: 11 }, { cmd: 'pause_class', class: '3' },
     { cmd: 'pause_class', class: -1 }, { cmd: 'say', text: '   ' }, { cmd: 'say', text: 5 }, { cmd: 'block' }, { cmd: 'allow', name: 'a/b' }, { cmd: 'allow_class', class: 99 }, { cmd: 'allow_class', class: [] }, { cmd: 'allow_class', class: [1, 11] }, { cmd: 'allow_class', class: ['1'] },
   ]) assert.ok(checkCommand(bad).error, JSON.stringify(bad));
@@ -193,4 +193,20 @@ test('sign-in names: capitals, spaces and periods are ignored', () => {
   assert.equal(rosterName(dir, 'Maria'), null);
   assert.equal(rosterName(dir, ''), null);
   fs.rmSync(dir, { recursive: true });
+});
+
+test('teams: ten of them, with your own names', () => {
+  assert.equal(checkCommand({ cmd: 'team_set', name: 'Sy001', team: 10 }).cmd.team, 10);
+  assert.ok(checkCommand({ cmd: 'team_set', name: 'Sy001', team: 11 }).error);
+  assert.deepEqual(checkCommand({ cmd: 'team_name', team: 2, name: '  Reef\nCrew  ' }).cmd, { cmd: 'team_name', team: 2, name: 'Reef Crew' });
+  assert.ok(checkCommand({ cmd: 'team_name', team: 0, name: 'x' }).error);
+  assert.ok(checkCommand({ cmd: 'team_share', on: 1 }).error);
+  const sim = createSim({ random: seeded(5), t0: 1000 });
+  sim.handle('/api/command', { cmd: 'team_name', team: 9, name: 'Reef Crew' });
+  sim.handle('/api/command', { cmd: 'team_share', on: true });
+  assert.equal(sim.state().team_defs[8].name, 'Reef Crew');
+  assert.equal(sim.state().team_defs[8].colour, 'Brown');
+  assert.equal(sim.state().team_share, true);
+  sim.handle('/api/command', { cmd: 'team_name', team: 9, name: '' });
+  assert.equal(sim.state().team_defs[8].name, 'Brown');
 });

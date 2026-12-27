@@ -6,6 +6,7 @@
 
 const NAME = /^[A-Za-z0-9_-]{1,20}$/;
 const MAX_CLASS = 10;
+const MAX_TEAM = 10;
 const PLACES = ['creative', 'ocean', 'survival', 'pvp', 'museum'];
 
 const isClass = (n) => Number.isInteger(n) && n >= 0 && n <= MAX_CLASS;
@@ -51,13 +52,21 @@ export function checkCommand(body) {
       return { cmd: { cmd: 'limit', name: body.name, place: body.place, level: body.level } };
     case 'team_set': {
       if (typeof body.name !== 'string' || !NAME.test(body.name)) return { error: 'bad name' };
-      if (!Number.isInteger(body.team) || body.team < 0 || body.team > 6) return { error: 'bad team' };
+      if (!Number.isInteger(body.team) || body.team < 0 || body.team > MAX_TEAM) return { error: 'bad team' };
       return { cmd: { cmd: 'team_set', name: body.name, team: body.team } };
     }
+    case 'team_name': {
+      if (!Number.isInteger(body.team) || body.team < 1 || body.team > MAX_TEAM) return { error: 'bad team' };
+      if (typeof body.name !== 'string') return { error: 'no name' };
+      return { cmd: { cmd: 'team_name', team: body.team, name: body.name.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 20) } };
+    }
+    case 'team_share':
+      if (typeof body.on !== 'boolean') return { error: 'bad setting' };
+      return { cmd: { cmd: 'team_share', on: body.on } };
     case 'team_split': {
       const c = className(body.class);
       if (c === null) return { error: 'bad class' };
-      if (!Number.isInteger(body.count) || body.count < 2 || body.count > 6) return { error: 'bad team count' };
+      if (!Number.isInteger(body.count) || body.count < 2 || body.count > MAX_TEAM) return { error: 'bad team count' };
       return { cmd: { cmd: 'team_split', class: c, count: body.count } };
     }
     case 'team_clear': {

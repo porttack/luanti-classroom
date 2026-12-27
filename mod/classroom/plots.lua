@@ -15,7 +15,8 @@
 -- row; use 6 for a grid), and classroom_plots = false to switch plots off (for a free-build or survival world where students need to dig anywhere).
 --
 -- A student can let one classmate build in their plot with /invite NAME, and take it
--- back with /uninvite NAME. Invitations are forgotten when the server restarts.
+-- back with /uninvite NAME. Invitations are forgotten when the server restarts. The teacher
+-- can also let teammates build in each other's plots (teams.lua).
 
 return function(C)
 	local WIDTH = tonumber(core.settings:get("classroom_plot_width")) or 20
@@ -79,6 +80,13 @@ return function(C)
 		end
 		if inside_any(pos, plots_of(C.roster_get(name), xoff)) then
 			return true
+		end
+		if C.team_share and C.team_share() then
+			for _, mate in ipairs(C.teammates(name)) do
+				if inside_any(pos, plots_of(C.roster_get(mate), xoff)) then
+					return true
+				end
+			end
 		end
 		for owner in pairs(invited[name] or {}) do
 			if inside_any(pos, plots_of(C.roster_get(owner), xoff)) then

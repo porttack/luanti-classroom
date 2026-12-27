@@ -47,6 +47,13 @@
   .sub b { font-weight: 600; color: #f0a868; }
   .places { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 12px; }
   .places label { display: flex; align-items: center; gap: 4px; }
+  .assign { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 6px; font-size: 12px; }
+  .assign button { display: flex; align-items: center; gap: 4px; padding: 1px 6px; font-size: 12px; border-radius: 10px; }
+  .assign button.on { border-color: #fff; background: #3d78b8; }
+  .assign i { width: 10px; height: 10px; border-radius: 50%; }
+  #brushline { margin-top: 6px; padding: 4px 6px; background: #3d78b8; border-radius: 4px; font-size: 12px; display: flex; gap: 6px; align-items: center; }
+  #brushline span { flex: 1; }
+  #list li.brushing label { cursor: copy; }
   .tiny { padding: 1px 6px; font-size: 12px; }
   .teamdot { width: 12px; height: 12px; padding: 0; border-radius: 50%; border: 1.5px solid #7f8a96; flex: none; }
   .icon { padding: 2px 3px; line-height: 0; }
@@ -88,7 +95,7 @@
     <div class="row">
       <button id="pauseall" class="tiny" type="button" title="Hold the students online in these classes in place">Pause online</button>
       <button id="resumeall" class="tiny" type="button">Resume online</button>
-      <select id="showsel" aria-label="Show" style="padding:1px 4px;font-size:12px"><option value="all">Everyone</option><option value="online">Online</option><option value="blocked">Blocked</option></select>
+      <select id="showsel" aria-label="Show" style="padding:1px 4px;font-size:12px"><option value="all">Everyone</option><option value="online">Online</option><option value="blocked">Blocked</option><option value="team">By team</option></select>
     </div>
     <details id="worldbox" class="row" style="display:block" hidden>
       <summary id="worldsum" style="cursor:pointer;font-size:12px">Worlds</summary>
@@ -97,16 +104,21 @@
     <details id="teambox" class="row" style="display:block">
       <summary style="cursor:pointer;font-size:12px">Teams, capture the flag</summary>
       <div class="row" style="margin-top:4px">
-        <select id="tcount" aria-label="Number of teams" style="flex:none;padding:1px 4px;font-size:12px"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+        <select id="tcount" aria-label="Number of teams" style="flex:none;padding:1px 4px;font-size:12px"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option></select>
         <button id="tsplit" class="tiny" type="button" title="Split the students online in these classes into this many teams at random">Make teams</button>
         <button id="tclear" class="tiny" type="button" title="Take everyone in these classes off their teams">Clear teams</button>
       </div>
+      <div class="assign" id="teamchips" role="group" aria-label="Assign students to a team"><span>Assign</span></div>
+      <div class="row" id="teamnamerow" hidden><input type="text" id="tname" maxlength="20" placeholder="Your name for this team" aria-label="Team name"><button id="trename" class="tiny" type="button">Rename</button></div>
+      <label style="font-size:12px;display:flex;gap:5px;align-items:center;margin-top:6px" title="Team builds: each student can also place and dig in the plots of the others on their team.">
+        <input type="checkbox" id="tshare"> Teammates can build in each other's plots</label>
       <div class="row" style="margin-top:4px">
         <select id="cgoal" aria-label="Points to win" style="flex:none;padding:1px 4px;font-size:12px" title="Points to win"><option>1</option><option>2</option><option selected>3</option><option>5</option><option>10</option></select>
         <button id="cstart" class="tiny" type="button" title="Start capture the flag for the one class chosen above. Needs students on two or more teams.">Start flag game</button>
         <button id="cstop" class="tiny warn" type="button" title="End the game for the chosen class">Stop</button>
       </div>
     </details>
+    <div id="brushline" hidden><span id="brushtext"></span><button id="brushdone" class="tiny" type="button">Done</button></div>
     <div id="ctfline" style="font-size:12px;padding:2px 0;color:#f0d27a" hidden></div>
     <div class="row">
       <label style="font-size:12px;display:flex;gap:5px;align-items:center" title="Turns the game sound off in every browser client. The desktop game is not affected.">
@@ -262,6 +274,72 @@ function limitRow(p, place) {
   return row;
 }
 
+// Assign mode: pick a team (or role) above, then tap students to put them in it.
+let brush = null; // { kind: 'team', n } where n 0 means take it away
+const holds = new Map(); // kind:name -> { value, until }, so a tap shows at once
+function held(kind, p) {
+  const key = kind + ':' + p.name;
+  const x = holds.get(key);
+  if (x && x.until > Date.now() && x.value !== (p[kind] || 0)) return x.value;
+  holds.delete(key);
+  return p[kind] || 0;
+}
+function paint(p) {
+  const value = held(brush.kind, p) === brush.n ? 0 : brush.n;
+  holds.set(brush.kind + ':' + p.name, { value, until: Date.now() + 5000 });
+  if (brush.kind === 'team') command({ cmd: 'team_set', name: p.name, team: value });
+  render();
+}
+function setBrush(b) {
+  brush = b && brush && brush.kind === b.kind && brush.n === b.n ? null : b;
+  if (brush && brush.kind === 'team' && brush.n > 0) {
+    const d = (state.team_defs || [])[brush.n - 1];
+    $('tname').value = d && d.name !== d.colour ? d.name : '';
+  }
+  render();
+}
+
+// One button per thing that can be assigned, built once and then only relabelled.
+function chipsFor(box, kind, items) {
+  if (box.querySelectorAll('button').length !== items.length) {
+    for (const b of box.querySelectorAll('button')) b.remove();
+    for (const item of items) {
+      const b = document.createElement('button'); b.type = 'button';
+      const dot = document.createElement('i'); const text = document.createElement('span');
+      b.append(dot, text);
+      b.addEventListener('click', () => setBrush({ kind, n: item.n }));
+      box.appendChild(b);
+    }
+  }
+  box.querySelectorAll('button').forEach((b, i) => {
+    const item = items[i];
+    b.firstChild.style.background = item.color || 'transparent';
+    b.firstChild.hidden = !item.color;
+    b.lastChild.textContent = item.text;
+    b.title = item.title;
+    const on = !!brush && brush.kind === kind && brush.n === item.n;
+    b.className = on ? 'on' : '';
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function renderTeams(people) {
+  const defs = state.team_defs || [];
+  const count = (n) => people.filter((p) => held('team', p) === n).length;
+  chipsFor($('teamchips'), 'team', [
+    ...defs.map((d, i) => ({ n: i + 1, color: d.color, text: String(count(i + 1)), title: d.name + ': ' + count(i + 1) + ' students' })),
+    { n: 0, text: 'none', title: 'Take students off their team' },
+  ]);
+  if (!(shareHold > Date.now())) $('tshare').checked = state.team_share === true;
+  const d = brush && brush.kind === 'team' && defs[brush.n - 1];
+  $('teamnamerow').hidden = !d;
+  $('brushline').hidden = !brush;
+  if (brush && brush.kind === 'team') {
+    $('brushtext').textContent = brush.n ? 'Tap students to put them on the ' + d.name + ' team.' : 'Tap students to take them off their team.';
+  }
+}
+let shareHold = 0;
+
 function render() {
   if (!state) return;
   const dot = $('dot');
@@ -305,7 +383,8 @@ function render() {
   let shown = inThese;
   if (mode === 'online') shown = shown.filter((p) => p.online);
   if (mode === 'blocked') shown = shown.filter((p) => !shownAllowed(p));
-  shown = [...shown].sort((a, b) => a.class - b.class || (a.computer ?? 1e9) - (b.computer ?? 1e9) || a.name.localeCompare(b.name));
+  const teamOrder = (p) => held('team', p) || 99;
+  shown = [...shown].sort((a, b) => a.class - b.class || (mode === 'team' ? teamOrder(a) - teamOrder(b) : 0) || (a.computer ?? 1e9) - (b.computer ?? 1e9) || a.name.localeCompare(b.name));
 
   const nOn = inThese.filter((p) => p.online).length;
   const nAllowed = inThese.filter((p) => shownAllowed(p)).length;
@@ -313,6 +392,7 @@ function render() {
   if (!(muteHold > Date.now())) $('mute').checked = state.mute === true;
   renderCtf();
   renderPlaces();
+  renderTeams(inThese);
   $('count').textContent = nOn + ' on, ' + nAllowed + '/' + inThese.length + ' checked' + (nPaused ? ', ' + nPaused + ' paused' : '');
   $('msg').hidden = !state.stale && inThese.length > 0;
   $('msg').textContent = state.stale ? 'No update for ' + state.age_s + ' s. The server may be stopped.' : (inThese.length ? '' : 'No students on the roster.');
@@ -323,7 +403,7 @@ function render() {
   for (const p of shown) {
     const allowed = shownAllowed(p);
     const li = document.createElement('li');
-    li.className = (p.paused ? 'paused ' : '') + (!allowed ? 'blocked ' : '') + (!p.online ? 'away' : '');
+    li.className = (p.paused ? 'paused ' : '') + (!allowed ? 'blocked ' : '') + (!p.online ? 'away' : '') + (brush ? ' brushing' : '');
     const label = document.createElement('label');
     const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = allowed;
     cb.title = allowed ? 'Luanti time is on. Untick to turn it off.' : 'Luanti time is off. Tick to turn it on.';
@@ -333,15 +413,22 @@ function render() {
     });
     const name = document.createElement('span'); name.className = 'name'; name.textContent = p.name; name.title = p.name;
     const dot = document.createElement('button'); dot.type = 'button'; dot.className = 'teamdot';
-    const tdef = p.team > 0 && (state.team_defs || [])[p.team - 1];
+    const team = held('team', p);
+    const tdef = team > 0 && (state.team_defs || [])[team - 1];
     dot.style.background = tdef ? tdef.color : 'transparent';
     dot.title = tdef ? p.name + ' is on the ' + tdef.name + ' team. Click for the next team.' : p.name + ' has no team. Click to choose one.';
     dot.setAttribute('aria-label', dot.title);
     dot.addEventListener('click', (e) => {
       e.preventDefault();
+      e.stopPropagation();
+      if (brush) return paint(p);
       const n = parseInt($('tcount').value, 10) || 2;
       command({ cmd: 'team_set', name: p.name, team: (p.team + 1) > n ? 0 : p.team + 1 });
     });
+    if (brush) {
+      cb.disabled = true;
+      label.addEventListener('click', (e) => { e.preventDefault(); paint(p); });
+    }
     label.append(cb, dot, name);
     if (p.computer != null) { const c = document.createElement('span'); c.className = 'comp'; c.textContent = '#' + p.computer; label.appendChild(c); }
     li.appendChild(label);
@@ -450,6 +537,12 @@ $('mute').addEventListener('change', async () => {
   if (r.status !== 200) toast(r.data.error || 'Not saved', true); else toast($('mute').checked ? 'Sound off for everyone' : 'Sound back to each player');
 });
 $('showsel').addEventListener('change', render);
+$('brushdone').addEventListener('click', () => setBrush(null));
+$('trename').addEventListener('click', () => {
+  if (brush && brush.kind === 'team' && brush.n > 0) command({ cmd: 'team_name', team: brush.n, name: $('tname').value });
+});
+$('tname').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('trename').click(); } });
+$('tshare').addEventListener('change', () => { shareHold = Date.now() + 4000; command({ cmd: 'team_share', on: $('tshare').checked }); });
 $('showcounts').checked = localStorage.getItem('dash_counts') === '1';
 $('showcounts').addEventListener('change', () => { localStorage.setItem('dash_counts', $('showcounts').checked ? '1' : ''); render(); });
 $('allowall').addEventListener('click', () => command({ cmd: 'allow_class', class: classArg() }));

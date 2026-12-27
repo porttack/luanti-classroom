@@ -16,6 +16,7 @@
   const TEAMS = [
     { name: 'Red', color: '#e03c3c' }, { name: 'Blue', color: '#3c7be0' }, { name: 'Green', color: '#38b24a' },
     { name: 'Yellow', color: '#e6c229' }, { name: 'Purple', color: '#9b4de0' }, { name: 'Orange', color: '#f08a24' },
+    { name: 'Cyan', color: '#2cc7d4' }, { name: 'Pink', color: '#f06fb2' }, { name: 'Brown', color: '#9a6a3c' }, { name: 'White', color: '#e8e8e8' },
   ];
   // Invented. Never use a real student's name here: this file is public.
   const ROSTER = [
@@ -38,6 +39,9 @@
     let results = [];
     let nextId = 1;
     let mute = false;
+    let share = false;
+    const teamNames = {};
+    const teamName = (t) => teamNames[t] || TEAMS[t - 1].name;
     const closed = new Set();
     // May this student be in this place?
     const may = (s, area) => area === 'hub' || (!closed.has(area) && s.limits[area] !== 'ban');
@@ -98,7 +102,7 @@
       if (Object.values(g.score).some((n) => n >= g.goal)) {
         g.done = true;
         const best = g.teams.reduce((a, b) => (g.score[String(b)] > g.score[String(a)] ? b : a));
-        result(true, 'Capture the flag, class ' + g.class + ': ' + TEAMS[best - 1].name + ' wins');
+        result(true, 'Capture the flag, class ' + g.class + ': ' + teamName(best) + ' wins');
         for (const s of students) if (s.class === g.class && s.online && g.teams.includes(s.team)) s.area = 'hub';
       }
     }
@@ -118,7 +122,8 @@
         class: g.class, goal: g.goal, teams: g.teams, score: g.score, carriers: g.carriers, starting: g.starting > 0,
       }));
       return {
-        t: now, age_s: 0, stale: false, max_class: 2, team_defs: TEAMS, ctf, players, not_online, results, mute,
+        t: now, age_s: 0, stale: false, max_class: 2, team_share: share,
+        team_defs: TEAMS.map((d, i) => ({ name: teamName(i + 1), color: d.color, colour: d.name })), ctf, players, not_online, results, mute,
         server: { players: players.length, lag_max: 0.02, uptime: 3600, frozen: false, locked: false },
         places: AREAS.filter((a) => a !== 'hub').map((key) => ({ key, open: !closed.has(key) })),
       };
@@ -152,6 +157,10 @@
         case 'visit': return game ? one(() => {}) : { status: 400, data: { error: 'The demo has no game to walk around in.' } };
         case 'team_set': return one((s) => { s.team = b.team; });
         case 'team_clear': return many((s) => { s.team = 0; });
+        case 'team_name':
+          if (b.name && b.name !== TEAMS[b.team - 1].name) teamNames[b.team] = b.name; else delete teamNames[b.team];
+          return { status: 200, data: { ok: true } };
+        case 'team_share': share = b.on; return { status: 200, data: { ok: true } };
         case 'team_split': {
           const who = shuffle(students.filter((s) => s.online && inClass(s, b.class)));
           who.forEach((s, i) => { s.team = (i % b.count) + 1; });

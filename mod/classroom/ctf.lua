@@ -82,7 +82,7 @@ return function(C)
 	end
 
 	local function team_name(i)
-		return C.TEAMS[i].name
+		return C.team_name(i)
 	end
 
 	local function nametag(player, flag)
