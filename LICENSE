@@ -2,8 +2,9 @@ This repository has two kinds of content, licensed differently.
 
 ## Code
 
-Everything in `mod/` (the classroom mod and the setup scripts) is licensed under the
-GNU General Public License, version 3 or (at your option) any later version.
+Everything in `mod/` (the classroom mod and the setup scripts), `tools/` (the teacher
+dashboard) and `docker/` is licensed under the GNU General Public License, version 3 or
+(at your option) any later version.
 
 Copyright (C) 2026 Eric Brown
 

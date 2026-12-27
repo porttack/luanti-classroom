@@ -4,6 +4,8 @@
 !mod/classroom
 !mod/hub-local.sh
 !mod/make-roster.sh
+!mod/LICENSE.txt
+!docker/THIRD-PARTY.md
 !docker/entrypoint.sh
 !docker/make-roster
 !tools/dashboard/server.mjs

@@ -48,6 +48,54 @@ WORKDIR /p
 RUN cargo build --release --locked
 
 
+# ---- licence texts, gathered from the sources the two programs were built from
+FROM web AS web-notices
+RUN set -eu; out=/notices/browser-game; mkdir -p $out; \
+    l=sources/luanti; \
+    mkdir $out/luanti; cp $l/LICENSE.txt $l/COPYING.LESSER $l/doc/lgpl-2.1.txt $out/luanti/; \
+    cp $l/irr/LICENSE $out/luanti/irrlicht-LICENSE; \
+    cp $l/lib/lua/COPYRIGHT $out/luanti/lua-COPYRIGHT; \
+    cp $l/lib/lstrpack/LICENSE.txt $out/luanti/lstrpack-LICENSE; \
+    cp $l/fonts/*LICENSE.txt $out/luanti/; \
+    for t in openssl-1.1.1n.tar.gz:LICENSE curl-7.82.0.tar.bz2:COPYING libarchive-3.6.1.tar.xz:COPYING libzip-1.11.4.tar.xz:LICENSE; do \
+      name=${t%%.tar*}; file=${t##*:}; tar -xOf sources/${t%:*} $name/$file > $out/$name-$file; \
+    done; \
+    cp sources/zstd/LICENSE $out/zstd-LICENSE; \
+    cp sources/webshims/LICENSE $out/webshims-LICENSE; \
+    cp sources/xterm/LICENSE.* $out/; \
+    cp emsdk/upstream/emscripten/LICENSE $out/emscripten-LICENSE; \
+    p=emsdk/upstream/emscripten/cache/ports; \
+    cp $p/freetype/*/docs/FTL.TXT $out/freetype-FTL.TXT; \
+    cp $p/libjpeg/*/README $out/libjpeg-README; \
+    cp $p/libpng/*/LICENSE $out/libpng-LICENSE; \
+    cp $p/ogg/*/COPYING $out/libogg-COPYING; \
+    cp $p/vorbis/*/COPYING $out/libvorbis-COPYING; \
+    cp $p/sdl2/*/LICENSE.txt $out/SDL2-LICENSE.txt; \
+    cp $p/zlib/*/LICENSE $out/zlib-LICENSE
+
+FROM proxy AS proxy-notices
+RUN set -eu; out=/notices/rust; mkdir -p $out; \
+    for d in $CARGO_HOME/registry/src/*/*/; do \
+      name=$(basename $d); \
+      for f in $d/LICENSE* $d/COPYING* $d/NOTICE* $d/COPYRIGHT*; do \
+        if [ -f "$f" ]; then mkdir -p $out/$name; cp "$f" $out/$name/; fi; \
+      done; \
+      if [ ! -d $out/$name ]; then \
+        mkdir -p $out/$name; grep -m1 '^license' $d/Cargo.toml > $out/$name/LICENCE-NAMED-IN-CARGO.toml; \
+      fi; \
+    done
+
+# ---- the source of the LGPL parts, to publish beside an image. Built only when asked for:
+#   docker build -f docker/Dockerfile --target sources --output type=local,dest=sources .
+FROM web AS source-pack
+RUN set -eu; mkdir /out; \
+    tar -czf /out/browser-game-sources.tar.gz --exclude=.git --exclude=./emsdk --exclude=./build --exclude=./www -C /w .; \
+    wget -q -O /out/luanti-5.18.1.tar.gz https://github.com/luanti-org/luanti/archive/refs/tags/5.18.1.tar.gz
+
+FROM scratch AS sources
+COPY --from=source-pack /out/ /
+
+
 FROM ghcr.io/luanti-org/luanti:${LUANTI_VERSION} AS files
 USER root
 # MUSIC=1 keeps the game's background music and jukebox discs, about 47 MB.
@@ -67,7 +115,11 @@ RUN set -eu; \
     sed -n "/minetest.conf\" <<'EOF'\$/,/^EOF\$/p" hub-local.sh | sed '1d;$d' > minetest.conf; \
     sed -n "/world.mt\" <<'EOF'\$/,/^EOF\$/p" hub-local.sh | sed '1d;$d' > world.mt; \
     grep -q '^classroom_hub = true$' minetest.conf; \
-    grep -q '^gameid = mineclone2$' world.mt
+    grep -q '^gameid = mineclone2$' world.mt; \
+    mkdir luanti-licences; \
+    for f in LICENSE.txt COPYING.LESSER; do \
+      wget -q -O luanti-licences/$f https://raw.githubusercontent.com/luanti-org/luanti/5.18.1/$f; \
+    done
 
 FROM ghcr.io/luanti-org/luanti:${LUANTI_VERSION}
 LABEL org.opencontainers.image.title="Luanti Classroom" \
@@ -84,8 +136,16 @@ COPY mod/make-roster.sh /usr/local/share/classroom/
 COPY --from=proxy /p/target/release/lwproxy /usr/local/bin/lwproxy
 COPY --from=proxy /p/LICENSE /usr/local/share/classroom/licenses/lwproxy.txt
 COPY --from=web /w/LICENSE /usr/local/share/classroom/licenses/luanti-wasm.txt
+COPY --from=files /build/luanti-licences /usr/local/share/classroom/licenses/luanti-server
+COPY --from=web-notices /notices/ /usr/local/share/classroom/licenses/
+COPY --from=proxy-notices /notices/ /usr/local/share/classroom/licenses/
+COPY mod/LICENSE.txt /usr/local/share/classroom/licenses/classroom-GPL-3.0.txt
+COPY docker/THIRD-PARTY.md /usr/local/share/classroom/licenses/
+RUN apk list --installed 2>/dev/null | sort > /usr/local/share/classroom/licenses/alpine-packages.txt
 # the server writes the page's settings here when it starts
 COPY --from=web --chown=minetest:minetest /w/www /usr/local/share/classroom/web
+# web players receive the game's art from this server, so the credits are there too
+COPY docker/THIRD-PARTY.md /usr/local/share/classroom/web/credits.txt
 COPY tools/dashboard/server.mjs tools/dashboard/auth.mjs tools/dashboard/commands.mjs \
      tools/dashboard/gameauth.mjs tools/dashboard/notes.mjs tools/dashboard/srp_n2048.hex \
      /usr/local/share/classroom/dashboard/

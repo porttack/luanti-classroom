@@ -29,12 +29,20 @@ This repo is public. No student names, credentials or anything about colleagues 
   `/dashboard/` through to the dashboard, so there is one port, one certificate warning
   and nothing extra to open. It needs a change in the proxy fork, and the proxy has to
   pass on each visitor's address so the wrong-password lockout stays per person.
-- [ ] **Licences, so the image can be public.** It carries Luanti (LGPL, textures and sounds
-  CC BY-SA), VoxeLibre (GPL 3 code, mixed media licences, see its `LEGAL.md`), the
-  classroom mod (GPL 3 or later), the browser game and proxy forks (MIT) and their
-  libraries, including OpenSSL 1.1.1n, which is no longer updated. Work out what to
-  declare for the whole image, what notices and source links have to ship with it, and
-  whether that also settles the licence for `luanti-demo`.
+- [ ] **Publish the image.** The licence texts are in the image and `docker/THIRD-PARTY.md`
+  lists the parts. To publish: build for both processors, push to `ghcr.io/porttack`, and
+  attach the `sources` build (the engine and browser game source) to a release.
+- [ ] **Credits on the sign-in page.** Web players can read them at `/credits.txt`; add a
+  link on the page (in the `luanti-wasm` fork).
+- [ ] **Licence notices for `luanti-demo`.** It serves the same browser game and game art, with
+  short credits and no licence texts, and the repo has no licence for its own files.
+- [ ] **OpenSSL in the browser game** is 1.1.1n, which no longer gets updates.
+- [ ] **Textures and sounds over HTTPS.** They now come over the game's own connection,
+  which for a browser player is UDP carried through the proxy. Fetching them as ordinary
+  files might make a first join much quicker, and porttack.com or a CDN could serve them.
+  Luanti's `remote_media` setting does this for app players. In the browser game those
+  requests still go through the proxy, so the page (in the `luanti-wasm` fork) would have
+  to fetch the files itself. Time a first join before building anything.
 - [ ] **Packaging.** A macOS install dmg and a Homebrew recipe. Eventually pull requests upstream (from the `classroom` branches of the
   `luanti-wasm` and `lwproxy` forks). Decide first what goes in the package, and check the
   licences of everything it redistributes.

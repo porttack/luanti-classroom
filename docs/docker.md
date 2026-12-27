@@ -17,7 +17,9 @@ network; Chromebooks; a Linux host (including the chown step); Windows; a school
 a class's load. The "half a minute" after a reload comes from one test, where the server dropped the closed browser after about 30 seconds.
 Not checked: Docker Desktop probably shows every outside connection as one address. If so, five wrong dashboard passwords from
 anyone would lock everyone out for a minute on a Mac.
-No image is published to a registry, so each server builds it. -->
+No image is published to a registry, so each server builds it.
+The download sizes were measured in headless Chrome at the server, with a self-signed certificate. The effect of a trusted
+certificate is expected, not tested. The licence notices were put together by Claude from the licence files; no lawyer has read them. -->
 
 The whole classroom in one Docker container, for a server that runs Docker: Luanti 5.18.1, the VoxeLibre game, the [classroom mod]({{ '/classroom-mod/' | relative_url }}), the [hub world]({{ '/hub-world/' | relative_url }}), a game that runs in the browser, and the [teacher dashboard]({{ '/dashboard/' | relative_url }}). Students can use the Luanti app, a browser, or both at once. On a Mac of your own, the [Mac script]({{ '/mac/' | relative_url }}) needs no Docker.
 
@@ -142,6 +144,8 @@ Anyone on the network can reach the dashboard's sign-in. Five wrong passwords lo
 
 Students open `https://SERVER:30000/` and sign in with their name and password. The server makes its own certificate on the first start, so each browser warns once: choose Advanced, then continue to the site. If your school has a certificate for the server, put it in `data/tls` as `cert.pem` and `key.pem` and restart.
 
+With the server's own certificate, the browser downloads the page, about 25 MB, at every visit. The game's textures and sounds, about 18 MB, are kept after the first. A certificate that browsers trust should let them keep the page too.
+
 After closing or reloading the page, wait half a minute before signing in again. Until then the server thinks you are still connected.
 
 The server sees every web player as coming from the same address, so the alert for a name arriving from a new address cannot tell web players apart.
@@ -149,6 +153,10 @@ The server sees every web player as coming from the same address, so the alert f
 ## Test it as a student
 
 The [checklist on the Mac page]({{ '/mac/' | relative_url }}#test-it-as-a-student) works here too.
+
+## Licences
+
+The image holds other people's work under several open-source licences, and the licence texts are inside it. [What is in the image](https://github.com/porttack/luanti-classroom/blob/main/docker/THIRD-PARTY.md) lists the parts and where their source is.
 
 ## Client versions
 

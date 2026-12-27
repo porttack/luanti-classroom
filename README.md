@@ -35,4 +35,4 @@ Then open http://localhost:4020 (the port is set in `_config.yml`).
 
 ## Licence
 
-The code in `mod/` is GPL 3 or later (full text in [mod/LICENSE.txt](mod/LICENSE.txt)). Original pages are CC BY-NC-SA 4.0. See [LICENSE](LICENSE).
+The code in `mod/`, `tools/` and `docker/` is GPL 3 or later (full text in [mod/LICENSE.txt](mod/LICENSE.txt)). Original pages are CC BY-NC-SA 4.0. See [LICENSE](LICENSE).
