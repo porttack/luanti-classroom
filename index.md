@@ -4,7 +4,7 @@ title: "Luanti Classroom"
 permalink: /
 ---
 
-# Luanti Classroom (Luanti Lab)
+<h1 class="home-title">Luanti Classroom <span class="aka"><span class="paren">(</span>Luanti Lab<span class="paren">)</span></span></h1>
 
 A Minecraft-like world for your class, built on the free, open-source [Luanti](https://www.luanti.org/) engine and the VoxeLibre game. It gives a teacher a class roster, a building plot for every student, places with their own rules, and the tools to run a room of students in one world.
 
@@ -80,3 +80,5 @@ I developed an earlier version of this in the last 2 weeks of class in December 
 ## Source and licence
 
 The mod and scripts are in the [mod folder on GitHub](https://github.com/porttack/luanti-classroom/tree/main/mod). The code is GPL 3 or later. Original pages are CC BY-NC-SA 4.0. See the [licence file](https://github.com/porttack/luanti-classroom/blob/main/LICENSE).
+
+{% include blocky-walker.html %}
