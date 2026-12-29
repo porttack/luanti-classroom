@@ -7,6 +7,7 @@ This repo is public. No student names, credentials or anything about colleagues 
 
 ## Plans to write
 
+- [ ] **Block coding for students.** Plan in `plans/blocks.md`. Nothing built.
 - [ ] **Docker.** `docker/` builds one image with everything, on the official Alpine image
   (a terrain benchmark on 2026-12-26 found Ubuntu 26.04 about 7% faster, which did not
   seem worth the size). Still to do: try it with a class, on a Linux server and with a

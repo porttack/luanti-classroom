@@ -7,6 +7,7 @@ permalink: /lessons/ideas/
 <!-- DRAFT NOTES (delete before publishing)
 Written by Claude, 2026-12-26, from a conversation with Eric and material Eric collected. Eric's words: none yet. Cut or reword freely.
 None of these has been tried with students.
+The first two Coding entries were added by Claude on 2026-12-29.
 The plugin notes come from reading package pages and source code, not from running either mod. -->
 
 Part of the [lessons](/lessons/). A parking lot, not a plan. Nothing here has been tried with a class. Sources are on the [references page]({{ '/references/' | relative_url }}).
@@ -23,6 +24,8 @@ Part of the [lessons](/lessons/). A parking lot, not a plan. Nothing here has be
 
 ## Coding
 
+- **Our own block coding.** Students program things in their plot with blocks, such as "when I punch this block, build a tower", and can read the matching Lua. There is a [plan](https://github.com/porttack/luanti-classroom/blob/main/plans/blocks.md); nothing is built.
+- **A micro:bit and the game.** Press a button or tilt the board to make something happen in the world, or step on a block and show a heart on the board. It would come after the block coding.
 - **Block-programmed robots.** [LWScratch](https://content.luanti.org/packages/mt-mods/lwscratch/) is a Scratch-style robot, and its code checks plot protection. It is not confirmed to work with VoxeLibre, and one user review reports a bad loop freezing a server. Try it on a scratch server first.
 - **A Lua building drone.** [CodeBlock](https://content.luanti.org/packages/giga-turbo/codeblock/) has students write real Lua. A search of its source on 2026-12-26 found no plot protection check, so it stays off the class server unless that changes.
 - **Student mods.** Some way for students to write a mod, try it on a throwaway server and submit it. Note for any tutorial: VoxeLibre has no `default` mod, so examples written for Minetest Game need changes (sounds come from `mcl_sounds`, for instance).

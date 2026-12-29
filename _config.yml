@@ -16,6 +16,7 @@ author:
 
 # Not published: the repo's own working notes.
 exclude:
+  - plans
   - CLAUDE.md
   - README.md
   - TODO.md
