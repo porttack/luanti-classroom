@@ -202,6 +202,7 @@ if [ "$action" = "autostart" ]; then
 </plist>
 PLIST
   launchctl bootout "gui/$(id -u)/$label" 2>/dev/null || true
+  launchctl enable "gui/$(id -u)/$label"
   launchctl bootstrap "gui/$(id -u)" "$plist"
   echo "The hub now runs in the background, starts when you log in, and restarts if it stops."
   echo "It must be the only copy running (stop any Control-C session first). Log: $dir/server.log"
