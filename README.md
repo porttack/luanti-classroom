@@ -11,6 +11,7 @@ Mac with no Docker, or in a Docker container. Published at
 |---|---|
 | `mod/classroom/` | The Lua mod: roster, plots, areas, portals, ocean, mobs, `/pregen` |
 | `mod/*.sh` | `hub-local.sh` (run the hub on a Mac), `make-roster.sh`, `new-world.sh` |
+| `mod/menubar/` | A Mac menu bar switch for the background server |
 | `docker/` | The whole classroom in one Docker image, web players and dashboard included: `docker compose up -d --build` |
 | `lessons/` | The plan, the units and the reference list |
 | `docs/` | How the hub and dashboard work, and how to set up a server |

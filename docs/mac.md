@@ -7,6 +7,7 @@ permalink: /mac/
 <!-- DRAFT NOTES (delete before publishing)
 Collected by Claude on 2026-12-26 from the hub world, dashboard and commands pages. Most sentences are moved from those pages.
 New: the address and check commands, the background-server notes, the update and back-up steps, and the web players section.
+The menu bar section is Claude's, added 2026-12-28. Built and tried only on Eric's Mac.
 NOT tested: the back-up and update steps as written here, a second Mac joining, and setting up web players on another machine. -->
 
 The [hub world]({{ '/hub-world/' | relative_url }}) on your own Mac, with no Docker. The Luanti app you already have is the server. Everything here is typed in Terminal on that Mac. To use Docker instead, see [Run it in Docker]({{ '/docker/' | relative_url }}).
@@ -65,6 +66,18 @@ To make the survival and PvP map ahead of time without being in the game, add `c
 - **Restart it** while it runs in the background: `launchctl kickstart -k gui/$(id -u)/com.porttack.buildlab`. This disconnects everyone.
 - **A closed lid** still puts the Mac to sleep. Use `sudo pmset -a disablesleep 1`, or clamshell mode.
 - **Check it:** `tail -20 ~/luanti-hub/server.log`
+
+## A switch in the menu bar
+
+With the server running in the background (`autostart`, above), a **Lab** item in the menu bar turns it off and on. ● means on, ○ means off. Off stays off after a restart, and it asks first if anyone is playing. It needs Apple's command line tools (`xcode-select --install`).
+
+```
+mkdir -p ~/luanti-hub/menubar && cd ~/luanti-hub/menubar
+curl -fsSL -O https://luanti-classroom.porttack.com/mod/menubar/main.swift -O https://luanti-classroom.porttack.com/mod/menubar/build.sh
+bash build.sh
+```
+
+To remove it: `launchctl bootout gui/$(id -u)/com.porttack.luantilab.menu`, then delete `~/Library/LaunchAgents/com.porttack.luantilab.menu.plist` and `~/Applications/Luanti Lab.app`.
 
 ## Update
 
